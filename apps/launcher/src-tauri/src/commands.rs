@@ -64,3 +64,14 @@ pub fn mark_notification_read(
         .mark_notification_read(notification_id)
         .map_err(|error| state.map_data_error(&error))
 }
+
+#[tauri::command]
+pub fn archive_notification(
+    state: State<'_, AppState>,
+    notification_id: i64,
+) -> Result<(), String> {
+    state
+        .store()?
+        .archive_notification(notification_id)
+        .map_err(|error| state.map_data_error(&error))
+}

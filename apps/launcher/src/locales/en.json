@@ -33,7 +33,30 @@
     "unreadCount": "{{count}} unread notifications",
     "empty": "You have no unread notifications.",
     "error": "Notifications cannot be loaded right now.",
-    "markRead": "Mark as read"
+    "markRead": "Mark as read",
+    "archive": "Archive notification"
+  },
+  "native": {
+    "trayShow": "Open Odium Launcher",
+    "trayQuit": "Quit"
+  },
+  "notificationEvents": {
+    "recovery": {
+      "title": "An unfinished operation was stopped safely",
+      "body": "{{count}} unfinished operation was reconciled at startup. No new operation was started against game files."
+    },
+    "databaseRecovery": {
+      "title": "The local database was recovered safely",
+      "body": "The corrupt database was quarantined for recovery and a clean local database was created."
+    },
+    "catalogReady": {
+      "title": "Catalog ready",
+      "body": "The latest project list was cached for offline use."
+    },
+    "launcherUpdate": {
+      "title": "Launcher update available",
+      "body": "Odium Launcher {{version}} is ready to download."
+    }
   },
   "nav": {
     "home": "Home",

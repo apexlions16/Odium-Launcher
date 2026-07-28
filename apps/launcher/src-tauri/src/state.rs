@@ -1,4 +1,4 @@
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, MutexGuard};
 
 use odium_data::{CloseBehavior, DataError, LocalStore};
@@ -9,7 +9,6 @@ pub struct AppState {
     redactor: LogRedactor,
     recovered_operations: usize,
     exit_requested: AtomicBool,
-    active_downloads: AtomicUsize,
     _log_guard: LoggingGuard,
 }
 
@@ -27,7 +26,6 @@ impl AppState {
             redactor,
             recovered_operations,
             exit_requested: AtomicBool::new(false),
-            active_downloads: AtomicUsize::new(0),
             _log_guard: log_guard,
         }
     }
@@ -75,9 +73,7 @@ impl AppState {
         match preferences.close_behavior {
             CloseBehavior::Quit => false,
             CloseBehavior::Tray => true,
-            CloseBehavior::TrayWhileDownloading => {
-                self.active_downloads.load(Ordering::Acquire) > 0
-            }
+            CloseBehavior::TrayWhileDownloading => store.has_active_downloads().unwrap_or(false),
         }
     }
 }

@@ -1,12 +1,13 @@
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use odium_core::OperationKind;
-use rusqlite::{Connection, OptionalExtension, params};
+use rusqlite::{Connection, ErrorCode, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
-const SCHEMA_VERSION: i64 = 5;
+const SCHEMA_VERSION: i64 = 6;
 
 #[derive(Debug, Error)]
 pub enum DataError {
@@ -14,12 +15,20 @@ pub enum DataError {
     CreateDirectory(#[source] std::io::Error),
     #[error("SQLite işlemi başarısız oldu")]
     Sqlite(#[from] rusqlite::Error),
+    #[error("local database integrity check failed: {0}")]
+    IntegrityFailed(String),
+    #[error("corrupt local database could not be quarantined")]
+    QuarantineDatabase(#[source] std::io::Error),
     #[error("yerel veri serileştirilemedi")]
     Serialize(#[from] serde_json::Error),
     #[error("bildirim türü geçersiz: {0}")]
     InvalidNotificationKind(String),
+    #[error("invalid notification topic: {0}")]
+    InvalidNotificationTopic(String),
     #[error("işlem durumu geçersiz: {0}")]
     InvalidOperationStatus(String),
+    #[error("operation is no longer running")]
+    InvalidOperationTransition,
     #[error("tercih değeri geçersiz: {0}")]
     InvalidPreferences(&'static str),
 }
@@ -108,19 +117,66 @@ impl NotificationKind {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct NewNotification {
+    pub dedupe_key: String,
+    pub topic: NotificationTopic,
     pub kind: NotificationKind,
-    pub title: String,
-    pub body: String,
+    pub title_key: String,
+    pub body_key: String,
+    pub variables: serde_json::Value,
     pub action_route: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum NotificationTopic {
+    Recovery,
+    NewProject,
+    NewVersion,
+    ModUpdate,
+    LauncherUpdate,
+    News,
+    DownloadCompleted,
+    OperationFailed,
+}
+
+impl NotificationTopic {
+    const fn as_database_value(self) -> &'static str {
+        match self {
+            Self::Recovery => "recovery",
+            Self::NewProject => "new-project",
+            Self::NewVersion => "new-version",
+            Self::ModUpdate => "mod-update",
+            Self::LauncherUpdate => "launcher-update",
+            Self::News => "news",
+            Self::DownloadCompleted => "download-completed",
+            Self::OperationFailed => "operation-failed",
+        }
+    }
+
+    fn from_database_value(value: String) -> Result<Self, DataError> {
+        match value.as_str() {
+            "recovery" => Ok(Self::Recovery),
+            "new-project" => Ok(Self::NewProject),
+            "new-version" => Ok(Self::NewVersion),
+            "mod-update" => Ok(Self::ModUpdate),
+            "launcher-update" => Ok(Self::LauncherUpdate),
+            "news" => Ok(Self::News),
+            "download-completed" => Ok(Self::DownloadCompleted),
+            "operation-failed" => Ok(Self::OperationFailed),
+            _ => Err(DataError::InvalidNotificationTopic(value)),
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Notification {
     pub id: i64,
+    pub topic: NotificationTopic,
     pub kind: NotificationKind,
-    pub title: String,
-    pub body: String,
+    pub title_key: String,
+    pub body_key: String,
+    pub variables: serde_json::Value,
     pub action_route: Option<String>,
     pub created_at: i64,
 }
@@ -135,6 +191,15 @@ pub enum OperationStatus {
 }
 
 impl OperationStatus {
+    const fn as_database_value(self) -> &'static str {
+        match self {
+            Self::Running => "running",
+            Self::Completed => "completed",
+            Self::Failed => "failed",
+            Self::Interrupted => "interrupted",
+        }
+    }
+
     fn from_database_value(value: String) -> Result<Self, DataError> {
         match value.as_str() {
             "running" => Ok(Self::Running),
@@ -197,6 +262,11 @@ pub struct LocalStore {
     connection: Connection,
 }
 
+pub struct StoreOpenResult {
+    pub store: LocalStore,
+    pub quarantined_database: Option<PathBuf>,
+}
+
 impl LocalStore {
     /// Opens the local database and applies all known migrations.
     ///
@@ -209,10 +279,44 @@ impl LocalStore {
             fs::create_dir_all(parent).map_err(DataError::CreateDirectory)?;
         }
 
+        Self::open_checked(path)
+    }
+
+    /// Opens a checked database and quarantines a corrupt file before creating
+    /// a clean replacement.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`DataError`] when the database is healthy but cannot be opened,
+    /// or when a corrupt file cannot be moved to a recoverable quarantine path.
+    pub fn open_resilient(path: &Path) -> Result<StoreOpenResult, DataError> {
+        if let Some(parent) = path.parent() {
+            fs::create_dir_all(parent).map_err(DataError::CreateDirectory)?;
+        }
+
+        match Self::open_checked(path) {
+            Ok(store) => Ok(StoreOpenResult {
+                store,
+                quarantined_database: None,
+            }),
+            Err(error) if is_corruption_error(&error) => {
+                let quarantined_database = quarantine_database(path)?;
+                let store = Self::open_checked(path)?;
+                Ok(StoreOpenResult {
+                    store,
+                    quarantined_database: Some(quarantined_database),
+                })
+            }
+            Err(error) => Err(error),
+        }
+    }
+
+    fn open_checked(path: &Path) -> Result<Self, DataError> {
         let connection = Connection::open(path)?;
         connection.pragma_update(None, "foreign_keys", "ON")?;
         connection.pragma_update(None, "journal_mode", "WAL")?;
         migrate(&connection)?;
+        verify_integrity(&connection)?;
 
         Ok(Self { connection })
     }
@@ -355,18 +459,7 @@ impl LocalStore {
     ///
     /// Returns [`DataError`] when `SQLite` rejects the notification.
     pub fn enqueue_notification(&self, notification: &NewNotification) -> Result<i64, DataError> {
-        self.connection.execute(
-            "INSERT INTO notifications
-                (kind, title, body, action_route, created_at)
-             VALUES (?1, ?2, ?3, ?4, unixepoch())",
-            params![
-                notification.kind.as_database_value(),
-                notification.title,
-                notification.body,
-                notification.action_route
-            ],
-        )?;
-        Ok(self.connection.last_insert_rowid())
+        insert_notification(&self.connection, notification)
     }
 
     /// Returns unread notifications newest first.
@@ -376,9 +469,9 @@ impl LocalStore {
     /// Returns [`DataError`] when a row is corrupt or cannot be read.
     pub fn list_unread_notifications(&self) -> Result<Vec<Notification>, DataError> {
         let mut statement = self.connection.prepare(
-            "SELECT id, kind, title, body, action_route, created_at
+            "SELECT id, topic, kind, title, body, variables, action_route, created_at
              FROM notifications
-             WHERE read_at IS NULL
+             WHERE read_at IS NULL AND archived_at IS NULL
              ORDER BY created_at DESC, id DESC",
         )?;
         let rows = statement.query_map([], |row| {
@@ -387,18 +480,22 @@ impl LocalStore {
                 row.get::<_, String>(1)?,
                 row.get::<_, String>(2)?,
                 row.get::<_, String>(3)?,
-                row.get::<_, Option<String>>(4)?,
-                row.get::<_, i64>(5)?,
+                row.get::<_, String>(4)?,
+                row.get::<_, String>(5)?,
+                row.get::<_, Option<String>>(6)?,
+                row.get::<_, i64>(7)?,
             ))
         })?;
 
         rows.map(|row| {
-            let (id, kind, title, body, action_route, created_at) = row?;
+            let (id, topic, kind, title_key, body_key, variables, action_route, created_at) = row?;
             Ok(Notification {
                 id,
+                topic: NotificationTopic::from_database_value(topic)?,
                 kind: NotificationKind::from_database_value(kind)?,
-                title,
-                body,
+                title_key,
+                body_key,
+                variables: serde_json::from_str(&variables)?,
                 action_route,
                 created_at,
             })
@@ -421,6 +518,21 @@ impl LocalStore {
         Ok(())
     }
 
+    /// Archives a notification while retaining its local audit record.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`DataError`] when `SQLite` cannot update the row.
+    pub fn archive_notification(&self, notification_id: i64) -> Result<(), DataError> {
+        self.connection.execute(
+            "UPDATE notifications
+             SET archived_at = unixepoch()
+             WHERE id = ?1 AND archived_at IS NULL",
+            [notification_id],
+        )?;
+        Ok(())
+    }
+
     /// Starts a durable operation that can be reconciled after a process crash.
     ///
     /// # Errors
@@ -432,6 +544,7 @@ impl LocalStore {
         kind: OperationKind,
         subject_id: Option<&str>,
     ) -> Result<i64, DataError> {
+        verify_integrity(&self.connection)?;
         let kind = serde_json::to_string(&kind)?;
         self.connection.execute(
             "INSERT INTO operations
@@ -485,23 +598,184 @@ impl LocalStore {
         .transpose()
     }
 
-    /// Marks operations left running by a previous process as interrupted.
+    /// Finishes a running operation with an explicit terminal status.
     ///
     /// # Errors
     ///
-    /// Returns [`DataError`] when `SQLite` cannot update incomplete operations.
-    pub fn reconcile_incomplete_operations(&self) -> Result<usize, DataError> {
+    /// Returns [`DataError`] if the requested status is not terminal, the
+    /// operation is already terminal, or `SQLite` rejects the update.
+    pub fn finish_operation(
+        &self,
+        operation_id: i64,
+        status: OperationStatus,
+        error_code: Option<&str>,
+    ) -> Result<(), DataError> {
+        if !matches!(status, OperationStatus::Completed | OperationStatus::Failed) {
+            return Err(DataError::InvalidOperationTransition);
+        }
+
+        let changed = self.connection.execute(
+            "UPDATE operations
+             SET status = ?1, error_code = ?2, finished_at = unixepoch()
+             WHERE id = ?3 AND status = 'running'",
+            params![status.as_database_value(), error_code, operation_id],
+        )?;
+        if changed == 1 {
+            Ok(())
+        } else {
+            Err(DataError::InvalidOperationTransition)
+        }
+    }
+
+    /// Reports whether a durable package download is currently running.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`DataError`] when the operation table cannot be read.
+    pub fn has_active_downloads(&self) -> Result<bool, DataError> {
+        let kind = serde_json::to_string(&OperationKind::DownloadPackage)?;
         self.connection
-            .execute(
-                "UPDATE operations
-                 SET status = 'interrupted',
-                     error_code = 'ODIUM-RECOVERY-011',
-                     finished_at = unixepoch()
-                 WHERE status = 'running'",
-                [],
+            .query_row(
+                "SELECT EXISTS(
+                    SELECT 1 FROM operations
+                    WHERE kind = ?1 AND status = 'running'
+                )",
+                [kind],
+                |row| row.get(0),
             )
             .map_err(DataError::from)
     }
+
+    /// Marks operations left running by a previous process as interrupted and
+    /// enqueues exactly one recovery notification in the same transaction.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`DataError`] when `SQLite` cannot reconcile the operation log.
+    pub fn reconcile_incomplete_operations(&self) -> Result<usize, DataError> {
+        let transaction = self.connection.unchecked_transaction()?;
+        let bounds = transaction.query_row(
+            "SELECT MIN(id), MAX(id), COUNT(*)
+                 FROM operations WHERE status = 'running'",
+            [],
+            |row| {
+                Ok((
+                    row.get::<_, Option<i64>>(0)?,
+                    row.get::<_, Option<i64>>(1)?,
+                    row.get::<_, i64>(2)?,
+                ))
+            },
+        )?;
+        let (Some(first_id), Some(last_id), count) = bounds else {
+            transaction.commit()?;
+            return Ok(0);
+        };
+        let count = usize::try_from(count).map_err(|_| {
+            DataError::IntegrityFailed("operation count exceeds platform limits".to_owned())
+        })?;
+
+        transaction.execute(
+            "UPDATE operations
+             SET status = 'interrupted',
+                 error_code = 'ODIUM-RECOVERY-011',
+                 finished_at = unixepoch()
+             WHERE status = 'running'",
+            [],
+        )?;
+        insert_notification(
+            &transaction,
+            &NewNotification {
+                dedupe_key: format!("recovery:{first_id}-{last_id}"),
+                topic: NotificationTopic::Recovery,
+                kind: NotificationKind::Warning,
+                title_key: "notificationEvents.recovery.title".to_owned(),
+                body_key: "notificationEvents.recovery.body".to_owned(),
+                variables: serde_json::json!({ "count": count }),
+                action_route: Some("/downloads".to_owned()),
+            },
+        )?;
+        transaction.commit()?;
+        Ok(count)
+    }
+}
+
+fn insert_notification(
+    connection: &Connection,
+    notification: &NewNotification,
+) -> Result<i64, DataError> {
+    let variables = serde_json::to_string(&notification.variables)?;
+    connection.execute(
+        "INSERT INTO notifications
+            (dedupe_key, topic, kind, title, body, variables, action_route, created_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, unixepoch())
+         ON CONFLICT DO NOTHING",
+        params![
+            notification.dedupe_key,
+            notification.topic.as_database_value(),
+            notification.kind.as_database_value(),
+            notification.title_key,
+            notification.body_key,
+            variables,
+            notification.action_route
+        ],
+    )?;
+    connection
+        .query_row(
+            "SELECT id FROM notifications WHERE dedupe_key = ?1",
+            [&notification.dedupe_key],
+            |row| row.get(0),
+        )
+        .map_err(DataError::from)
+}
+
+fn verify_integrity(connection: &Connection) -> Result<(), DataError> {
+    let result = connection.query_row("PRAGMA quick_check", [], |row| row.get::<_, String>(0))?;
+    if result != "ok" {
+        return Err(DataError::IntegrityFailed(result));
+    }
+
+    let foreign_key_violation = connection
+        .query_row("PRAGMA foreign_key_check", [], |_| Ok(()))
+        .optional()?;
+    if foreign_key_violation.is_some() {
+        return Err(DataError::IntegrityFailed(
+            "foreign key constraint violation".to_owned(),
+        ));
+    }
+    Ok(())
+}
+
+fn is_corruption_error(error: &DataError) -> bool {
+    match error {
+        DataError::IntegrityFailed(_) => true,
+        DataError::Sqlite(rusqlite::Error::SqliteFailure(failure, _)) => matches!(
+            failure.code,
+            ErrorCode::DatabaseCorrupt | ErrorCode::NotADatabase
+        ),
+        _ => false,
+    }
+}
+
+fn quarantine_database(path: &Path) -> Result<PathBuf, DataError> {
+    let timestamp = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs();
+    let file_name = path
+        .file_name()
+        .and_then(|value| value.to_str())
+        .unwrap_or("odium-launcher.db");
+    let quarantined = path.with_file_name(format!("{file_name}.corrupt-{timestamp}"));
+    fs::rename(path, &quarantined).map_err(DataError::QuarantineDatabase)?;
+
+    for suffix in ["-wal", "-shm"] {
+        let sidecar = PathBuf::from(format!("{}{suffix}", path.display()));
+        if sidecar.exists() {
+            let quarantined_sidecar = PathBuf::from(format!("{}{suffix}", quarantined.display()));
+            fs::rename(sidecar, quarantined_sidecar).map_err(DataError::QuarantineDatabase)?;
+        }
+    }
+    Ok(quarantined)
 }
 
 fn migrate(connection: &Connection) -> Result<(), rusqlite::Error> {
@@ -594,17 +868,43 @@ fn migrate(connection: &Connection) -> Result<(), rusqlite::Error> {
         transaction.commit()?;
     }
 
-    debug_assert_eq!(SCHEMA_VERSION, 5);
+    if current_version < 6 {
+        migrate_notification_metadata(connection)?;
+    }
+
+    debug_assert_eq!(SCHEMA_VERSION, 6);
     Ok(())
+}
+
+fn migrate_notification_metadata(connection: &Connection) -> Result<(), rusqlite::Error> {
+    let transaction = connection.unchecked_transaction()?;
+    transaction.execute_batch(
+        "ALTER TABLE notifications ADD COLUMN dedupe_key TEXT;
+        ALTER TABLE notifications
+            ADD COLUMN topic TEXT NOT NULL DEFAULT 'news';
+        ALTER TABLE notifications
+            ADD COLUMN variables TEXT NOT NULL DEFAULT '{}'
+            CHECK (json_valid(variables));
+        ALTER TABLE notifications ADD COLUMN archived_at INTEGER;
+        CREATE UNIQUE INDEX notifications_dedupe_idx
+            ON notifications(dedupe_key)
+            WHERE dedupe_key IS NOT NULL;
+        CREATE INDEX notifications_active_idx
+            ON notifications(archived_at, read_at, created_at DESC);
+        PRAGMA user_version = 6;",
+    )?;
+    transaction.commit()
 }
 
 #[cfg(test)]
 mod tests {
+    use std::fs;
+
     use odium_core::OperationKind;
 
     use super::{
-        CacheEntry, CloseBehavior, LocalStore, NewNotification, NotificationKind, OperationStatus,
-        Preferences, WindowState,
+        CacheEntry, CloseBehavior, LocalStore, NewNotification, NotificationKind,
+        NotificationTopic, OperationStatus, Preferences, WindowState,
     };
 
     #[test]
@@ -718,9 +1018,12 @@ mod tests {
         let directory = tempfile::tempdir().expect("temporary directory");
         let store = LocalStore::open(&directory.path().join("odium.db")).expect("open database");
         let notification = NewNotification {
+            dedupe_key: "catalog-ready:v7".to_owned(),
+            topic: NotificationTopic::News,
             kind: NotificationKind::Info,
-            title: "Katalog hazır".to_owned(),
-            body: "Son proje listesi önbelleğe alındı.".to_owned(),
+            title_key: "notificationEvents.catalogReady.title".to_owned(),
+            body_key: "notificationEvents.catalogReady.body".to_owned(),
+            variables: serde_json::json!({}),
             action_route: Some("/explore".to_owned()),
         };
 
@@ -731,7 +1034,7 @@ mod tests {
 
         assert_eq!(unread.len(), 1);
         assert_eq!(unread[0].id, notification_id);
-        assert_eq!(unread[0].title, notification.title);
+        assert_eq!(unread[0].title_key, notification.title_key);
 
         store
             .mark_notification_read(notification_id)
@@ -740,6 +1043,47 @@ mod tests {
             store
                 .list_unread_notifications()
                 .expect("list unread after acknowledgement")
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn notifications_are_deduplicated_and_can_be_archived() {
+        let directory = tempfile::tempdir().expect("temporary directory");
+        let store = LocalStore::open(&directory.path().join("odium.db")).expect("open database");
+        let notification = NewNotification {
+            dedupe_key: "launcher-update:0.2.0".to_owned(),
+            topic: NotificationTopic::LauncherUpdate,
+            kind: NotificationKind::Info,
+            title_key: "notificationEvents.launcherUpdate.title".to_owned(),
+            body_key: "notificationEvents.launcherUpdate.body".to_owned(),
+            variables: serde_json::json!({ "version": "0.2.0" }),
+            action_route: Some("/settings".to_owned()),
+        };
+
+        let first_id = store
+            .enqueue_notification(&notification)
+            .expect("enqueue notification");
+        let duplicate_id = store
+            .enqueue_notification(&notification)
+            .expect("deduplicate notification");
+
+        assert_eq!(first_id, duplicate_id);
+        assert_eq!(
+            store
+                .list_unread_notifications()
+                .expect("list deduplicated notifications")
+                .len(),
+            1
+        );
+
+        store
+            .archive_notification(first_id)
+            .expect("archive notification");
+        assert!(
+            store
+                .list_unread_notifications()
+                .expect("list after archive")
                 .is_empty()
         );
     }
@@ -770,5 +1114,63 @@ mod tests {
 
         assert_eq!(operation.status, OperationStatus::Interrupted);
         assert_eq!(operation.error_code.as_deref(), Some("ODIUM-RECOVERY-011"));
+        let notifications = reopened
+            .list_unread_notifications()
+            .expect("load recovery notification");
+        assert_eq!(notifications.len(), 1);
+        assert_eq!(notifications[0].topic, NotificationTopic::Recovery);
+        assert_eq!(
+            notifications[0].variables,
+            serde_json::json!({ "count": 1 })
+        );
+    }
+
+    #[test]
+    fn operations_can_complete_and_stop_counting_as_active_downloads() {
+        let directory = tempfile::tempdir().expect("temporary directory");
+        let store = LocalStore::open(&directory.path().join("odium.db")).expect("open database");
+        let operation_id = store
+            .begin_operation(OperationKind::DownloadPackage, Some("miside"))
+            .expect("begin operation");
+
+        assert!(
+            store
+                .has_active_downloads()
+                .expect("query active downloads")
+        );
+        store
+            .finish_operation(operation_id, OperationStatus::Completed, None)
+            .expect("complete operation");
+        assert!(
+            !store
+                .has_active_downloads()
+                .expect("query completed downloads")
+        );
+        assert!(
+            store
+                .finish_operation(operation_id, OperationStatus::Failed, Some("late"))
+                .is_err()
+        );
+    }
+
+    #[test]
+    fn corrupt_databases_are_quarantined_before_a_clean_store_is_created() {
+        let directory = tempfile::tempdir().expect("temporary directory");
+        let database_path = directory.path().join("odium.db");
+        fs::write(&database_path, b"not a sqlite database").expect("write corrupt database");
+
+        let result = LocalStore::open_resilient(&database_path).expect("recover database");
+        let quarantined = result
+            .quarantined_database
+            .expect("corrupt database was quarantined");
+
+        assert!(quarantined.exists());
+        assert_eq!(
+            result
+                .store
+                .load_preferences()
+                .expect("load clean defaults"),
+            Preferences::default()
+        );
     }
 }

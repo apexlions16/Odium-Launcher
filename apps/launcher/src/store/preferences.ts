@@ -4,6 +4,7 @@ import {
   defaultPreferences,
   getPreferences,
   savePreferences,
+  selectPreferences,
   type Preferences,
 } from "../lib/native-data";
 
@@ -25,23 +26,6 @@ type PreferenceValueKey = {
 }[keyof Preferences];
 
 let writeQueue = Promise.resolve();
-
-function selectPreferences(state: PreferencesState): Preferences {
-  return {
-    sidebarCollapsed: state.sidebarCollapsed,
-    reducedMotion: state.reducedMotion,
-    compactMode: state.compactMode,
-    backgroundEffects: state.backgroundEffects,
-    autoScanGames: state.autoScanGames,
-    autoResumeDownloads: state.autoResumeDownloads,
-    launchAtStartup: state.launchAtStartup,
-    betaChannel: state.betaChannel,
-    anonymousCrashReports: state.anonymousCrashReports,
-    closeBehavior: state.closeBehavior,
-    downloadLimitMbps: state.downloadLimitMbps,
-    concurrentDownloads: state.concurrentDownloads,
-  };
-}
 
 export const usePreferencesStore = create<PreferencesState>((set, get) => {
   const queueSave = () => {

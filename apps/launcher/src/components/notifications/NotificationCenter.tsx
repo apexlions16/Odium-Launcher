@@ -1,10 +1,11 @@
-import { BellIcon, CheckIcon } from "@phosphor-icons/react";
+import { ArchiveIcon, BellIcon, CheckIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 
 import {
+  archiveNotification,
   getUnreadNotifications,
   markNotificationRead,
   type AppNotification,
@@ -32,6 +33,11 @@ export function NotificationCenter() {
   });
   const acknowledge = useMutation({
     mutationFn: markNotificationRead,
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: notificationQueryKey }),
+  });
+  const archive = useMutation({
+    mutationFn: archiveNotification,
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: notificationQueryKey }),
   });
@@ -89,33 +95,51 @@ export function NotificationCenter() {
           ) : (
             <div className="max-h-80 overflow-y-auto p-2">
               {notifications.map((notification) => (
-                <button
-                  className="group flex w-full items-start gap-3 rounded-[var(--radius-md)] p-3 text-left transition hover:bg-surface-control"
+                <div
+                  className="group flex items-start rounded-[var(--radius-md)] transition hover:bg-surface-control"
                   key={notification.id}
-                  onClick={() => openNotification(notification)}
-                  type="button"
                 >
-                  <span
-                    aria-hidden
-                    className={cn(
-                      "mt-1.5 size-2 shrink-0 rounded-full",
-                      kindClasses[notification.kind],
-                    )}
-                  />
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-medium">
-                      {notification.title}
+                  <button
+                    className="flex min-w-0 flex-1 items-start gap-3 p-3 text-left"
+                    onClick={() => openNotification(notification)}
+                    type="button"
+                  >
+                    <span
+                      aria-hidden
+                      className={cn(
+                        "mt-1.5 size-2 shrink-0 rounded-full",
+                        kindClasses[notification.kind],
+                      )}
+                    />
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-medium">
+                        {t(notification.titleKey, {
+                          ...notification.variables,
+                          defaultValue: notification.titleKey,
+                        })}
+                      </span>
+                      <span className="mt-1 line-clamp-2 block text-xs leading-5 text-text-secondary">
+                        {t(notification.bodyKey, {
+                          ...notification.variables,
+                          defaultValue: notification.bodyKey,
+                        })}
+                      </span>
                     </span>
-                    <span className="mt-1 line-clamp-2 block text-xs leading-5 text-text-secondary">
-                      {notification.body}
-                    </span>
-                  </span>
-                  <CheckIcon
-                    aria-label={t("notificationCenter.markRead")}
-                    className="mt-0.5 shrink-0 text-text-secondary opacity-0 transition group-hover:opacity-100"
-                    size={15}
-                  />
-                </button>
+                    <CheckIcon
+                      aria-label={t("notificationCenter.markRead")}
+                      className="mt-0.5 shrink-0 text-text-secondary opacity-0 transition group-hover:opacity-100"
+                      size={15}
+                    />
+                  </button>
+                  <button
+                    aria-label={t("notificationCenter.archive")}
+                    className="m-2 grid size-8 shrink-0 place-items-center rounded-[var(--radius-sm)] text-text-secondary opacity-0 transition hover:bg-background-secondary hover:text-text-primary group-hover:opacity-100 focus:opacity-100"
+                    onClick={() => archive.mutate(notification.id)}
+                    type="button"
+                  >
+                    <ArchiveIcon aria-hidden size={15} />
+                  </button>
+                </div>
               ))}
             </div>
           )}

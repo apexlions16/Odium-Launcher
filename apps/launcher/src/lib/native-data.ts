@@ -1,29 +1,42 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { z } from "zod";
 
-const preferencesSchema = z
-  .object({
-    sidebarCollapsed: z.boolean(),
-    reducedMotion: z.boolean(),
-    compactMode: z.boolean(),
-    backgroundEffects: z.boolean(),
-    autoScanGames: z.boolean(),
-    autoResumeDownloads: z.boolean(),
-    launchAtStartup: z.boolean(),
-    betaChannel: z.boolean(),
-    anonymousCrashReports: z.boolean(),
-    closeBehavior: z.enum(["quit", "tray", "tray-while-downloading"]),
-    downloadLimitMbps: z.number().int().min(0).max(10_000),
-    concurrentDownloads: z.number().int().min(1).max(4),
-  })
-  .strict();
+const preferencesObject = z.object({
+  sidebarCollapsed: z.boolean(),
+  reducedMotion: z.boolean(),
+  compactMode: z.boolean(),
+  backgroundEffects: z.boolean(),
+  autoScanGames: z.boolean(),
+  autoResumeDownloads: z.boolean(),
+  launchAtStartup: z.boolean(),
+  betaChannel: z.boolean(),
+  anonymousCrashReports: z.boolean(),
+  closeBehavior: z.enum(["quit", "tray", "tray-while-downloading"]),
+  downloadLimitMbps: z.number().int().min(0).max(10_000),
+  concurrentDownloads: z.number().int().min(1).max(4),
+});
+const preferencesSchema = preferencesObject.strict();
 
 const notificationSchema = z
   .object({
     id: z.number().int().positive(),
+    topic: z.enum([
+      "recovery",
+      "new-project",
+      "new-version",
+      "mod-update",
+      "launcher-update",
+      "news",
+      "download-completed",
+      "operation-failed",
+    ]),
     kind: z.enum(["info", "success", "warning", "error"]),
-    title: z.string().min(1),
-    body: z.string().min(1),
+    titleKey: z.string().min(1),
+    bodyKey: z.string().min(1),
+    variables: z.record(
+      z.string(),
+      z.union([z.string(), z.number(), z.boolean()]),
+    ),
     actionRoute: z.string().startsWith("/").nullable(),
     createdAt: z.number().int(),
   })
@@ -51,6 +64,10 @@ export const defaultPreferences: Preferences = {
 
 export function parsePreferencesPayload(value: unknown): Preferences {
   return preferencesSchema.parse(value);
+}
+
+export function selectPreferences(value: unknown): Preferences {
+  return preferencesObject.parse(value);
 }
 
 export async function getPreferences(): Promise<Preferences> {
@@ -83,4 +100,13 @@ export async function markNotificationRead(
     return;
   }
   await invoke("mark_notification_read", { notificationId });
+}
+
+export async function archiveNotification(
+  notificationId: number,
+): Promise<void> {
+  if (!isTauri()) {
+    return;
+  }
+  await invoke("archive_notification", { notificationId });
 }

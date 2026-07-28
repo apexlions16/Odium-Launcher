@@ -33,7 +33,30 @@
     "unreadCount": "{{count}} okunmamış bildirim",
     "empty": "Okunmamış bildirimin yok.",
     "error": "Bildirimler şu anda yüklenemiyor.",
-    "markRead": "Okundu olarak işaretle"
+    "markRead": "Okundu olarak işaretle",
+    "archive": "Bildirimi arşivle"
+  },
+  "native": {
+    "trayShow": "Odium Launcher'ı Aç",
+    "trayQuit": "Çıkış"
+  },
+  "notificationEvents": {
+    "recovery": {
+      "title": "Yarım işlem güvenli biçimde durduruldu",
+      "body": "{{count}} yarım işlem açılışta uzlaştırıldı. Oyun dosyalarına yeni bir işlem başlatılmadı."
+    },
+    "databaseRecovery": {
+      "title": "Yerel veritabanı güvenli biçimde yenilendi",
+      "body": "Bozuk veritabanı kurtarma için karantinaya alındı ve temiz bir yerel veritabanı oluşturuldu."
+    },
+    "catalogReady": {
+      "title": "Katalog hazır",
+      "body": "Son proje listesi çevrimdışı kullanım için önbelleğe alındı."
+    },
+    "launcherUpdate": {
+      "title": "Launcher güncellemesi hazır",
+      "body": "Odium Launcher {{version}} sürümü indirilebilir."
+    }
   },
   "nav": {
     "home": "Ana Sayfa",

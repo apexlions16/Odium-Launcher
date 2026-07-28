@@ -1,5 +1,6 @@
 mod commands;
 mod lifecycle;
+mod native_i18n;
 mod state;
 
 use tauri_plugin_opener::OpenerExt;
@@ -40,6 +41,7 @@ pub fn run() -> Result<(), tauri::Error> {
             commands::save_preferences,
             commands::get_unread_notifications,
             commands::mark_notification_read,
+            commands::archive_notification,
             open_trusted_external_url,
         ])
         .run(tauri::generate_context!())

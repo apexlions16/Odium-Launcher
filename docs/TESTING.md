@@ -48,6 +48,11 @@ Görsel kanıtlar aynı klasörde `odium-home-1024.png`,
    konumunun geri geldiğini doğrulayın.
 9. Bildirim panelinin okunmamış kayıtları gösterdiğini ve tıklanan kaydı kalıcı
    olarak okundu işaretlediğini doğrulayın.
+10. Bir bildirimi arşivleyip panelden kaldırıldığını doğrulayın.
+11. İkinci monitörde kaydedilmiş pencere durumuyla tek monitörde açılışı deneyin;
+    pencere görünür alanda merkezlenmelidir.
+12. Ayrı bir test profilinde bozuk SQLite dosyasının `.corrupt-*` adıyla
+    karantinaya alındığını ve uygulamanın temiz depoyla açıldığını doğrulayın.
 
 Gerçek indirme/kurulum, bozuk ağ ve rollback senaryoları ilgili motorların
 geldiği Faz 5–7 test planlarına eklenir.

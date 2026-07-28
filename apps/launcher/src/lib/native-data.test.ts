@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { defaultPreferences, parsePreferencesPayload } from "./native-data";
+import {
+  defaultPreferences,
+  parsePreferencesPayload,
+  selectPreferences,
+} from "./native-data";
 
 describe("parsePreferencesPayload", () => {
   it("accepts the complete Rust preference contract", () => {
@@ -16,5 +20,15 @@ describe("parsePreferencesPayload", () => {
         concurrentDownloads: 0,
       }),
     ).toThrow();
+  });
+
+  it("projects store metadata through the same preference schema", () => {
+    expect(
+      selectPreferences({
+        ...defaultPreferences,
+        hydrated: true,
+        persistenceError: null,
+      }),
+    ).toEqual(defaultPreferences);
   });
 });

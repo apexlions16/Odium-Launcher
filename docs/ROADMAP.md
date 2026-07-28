@@ -17,10 +17,12 @@ uygulama açılır, bütün ana rotalar gezilir, 1366×768'de taşmaz.
 SQLite migration'ları, ayarlar, pencere durumu, cache, yapısal log, bildirim,
 çökme sonrası uzlaştırma. Çıkış ölçütü: yeniden açılışta durum korunur.
 
-**Tamamlandı — 28 Temmuz 2026.** Beş migration, Rust tarafından doğrulanan
-tercihler, pencere geri yükleme, çevrimdışı cache kaydı, kalıcı bildirimler,
-yarım işlem uzlaştırması, günlük maskelenmiş JSONL log, tek örnek ve sistem
-tepsisi yaşam döngüsü teslim edildi.
+**Tamamlandı — 28 Temmuz 2026.** Altı migration, Rust tarafından doğrulanan
+tercihler, ekran değişikliklerine dayanıklı pencere geri yükleme, çevrimdışı
+cache kaydı, tekilleştirilebilir/arşivlenebilir kalıcı bildirimler, atomik yarım
+işlem uzlaştırması, bozuk veritabanı karantinası, 5 MiB boyut sınırlı ve pipeline
+genelinde maskelenmiş JSONL log, tek örnek ve sistem tepsisi yaşam döngüsü teslim
+edildi.
 
 ## Faz 3: Oyun algılama
 

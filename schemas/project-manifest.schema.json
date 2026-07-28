@@ -179,7 +179,13 @@
         {
           "type": "object",
           "additionalProperties": false,
-          "required": ["type", "source", "target"],
+          "required": [
+            "type",
+            "source",
+            "target",
+            "maxExtractedBytes",
+            "maxFileCount"
+          ],
           "properties": {
             "type": { "const": "extract" },
             "source": { "$ref": "#/$defs/relativePath" },
@@ -286,4 +292,3 @@
     }
   }
 }
-

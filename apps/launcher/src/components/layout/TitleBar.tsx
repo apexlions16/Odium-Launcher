@@ -27,7 +27,7 @@ function WindowButton({
     <button
       aria-label={label}
       className={`grid h-full w-11 place-items-center text-text-secondary transition hover:text-text-primary ${
-        danger ? "hover:bg-[#c42b1c]" : "hover:bg-white/8"
+        danger ? "hover:bg-danger-hover" : "hover:bg-surface-control"
       }`}
       onClick={onClick}
       type="button"
@@ -71,7 +71,7 @@ export function TitleBar() {
         >
           <button
             aria-label={t("common.back")}
-            className="grid size-8 place-items-center rounded-[var(--radius-sm)] text-text-secondary transition hover:bg-white/6 hover:text-text-primary"
+            className="grid size-8 place-items-center rounded-[var(--radius-sm)] text-text-secondary transition hover:bg-surface-control hover:text-text-primary"
             onClick={() => void navigate(-1)}
             type="button"
           >
@@ -79,7 +79,7 @@ export function TitleBar() {
           </button>
           <button
             aria-label={t("common.forward")}
-            className="grid size-8 place-items-center rounded-[var(--radius-sm)] text-text-secondary transition hover:bg-white/6 hover:text-text-primary"
+            className="grid size-8 place-items-center rounded-[var(--radius-sm)] text-text-secondary transition hover:bg-surface-control hover:text-text-primary"
             onClick={() => void navigate(1)}
             type="button"
           >
@@ -92,14 +92,14 @@ export function TitleBar() {
         <div className="flex h-full items-center gap-1 pr-2">
           <Link
             aria-label={t("nav.downloads")}
-            className="relative grid size-9 place-items-center rounded-[var(--radius-sm)] text-text-secondary transition hover:bg-white/6 hover:text-text-primary"
+            className="relative grid size-9 place-items-center rounded-[var(--radius-sm)] text-text-secondary transition hover:bg-surface-control hover:text-text-primary"
             to="/downloads"
           >
             <DownloadSimpleIcon aria-hidden size={19} />
           </Link>
           <button
             aria-label={t("common.notifications")}
-            className="relative grid size-9 place-items-center rounded-[var(--radius-sm)] text-text-secondary transition hover:bg-white/6 hover:text-text-primary"
+            className="relative grid size-9 place-items-center rounded-[var(--radius-sm)] text-text-secondary transition hover:bg-surface-control hover:text-text-primary"
             type="button"
           >
             <BellIcon aria-hidden size={19} />

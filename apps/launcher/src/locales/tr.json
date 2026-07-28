@@ -26,7 +26,8 @@
     "unreadNotifications": "2 okunmamış bildirim",
     "official": "Resmî",
     "accountNotRequired": "Hesap gerektirmez",
-    "viewProject": "{{title}} projesini incele"
+    "viewProject": "{{title}} projesini incele",
+    "projectCover": "{{title}} kapak görseli"
   },
   "nav": {
     "home": "Ana Sayfa",
@@ -98,7 +99,8 @@
     "speedLimitLabel": "Hız limiti",
     "unlimited": "Sınırsız",
     "completed": "Tamamlandı",
-    "verifiedChecksum": "1,6 GB · SHA-256 doğrulandı"
+    "verifiedChecksum": "1,6 GB · SHA-256 doğrulandı",
+    "completedProjectFallback": "Tamamlanan proje"
   },
   "news": {
     "title": "Haberler",
@@ -124,7 +126,16 @@
     "logs": "Destek Paketi",
     "logsDescription": "Kişisel yollar maskelenmiş log paketini dışa aktar.",
     "export": "Log Paketini Dışa Aktar",
-    "discord": "Discord Desteği"
+    "discord": "Discord Desteği",
+    "discordDescription": "Topluluk desteği ve proje özelindeki bilinen sorunlar için Odium Discord sunucusuna katıl.",
+    "topics": {
+      "gameNotFound": "Oyun bulunamadı",
+      "installationIncomplete": "Kurulum tamamlanmıyor",
+      "fileVerification": "Dosya doğrulama",
+      "dubbingNotWorking": "Dublaj çalışmıyor",
+      "safeRemoval": "Modu güvenli kaldırma",
+      "afterGameUpdate": "Oyun güncellemesinden sonra"
+    }
   },
   "settings": {
     "title": "Ayarlar",
@@ -161,7 +172,8 @@
     "categoriesAria": "Ayar kategorileri",
     "language": "Dil",
     "turkish": "Türkçe",
-    "english": "English"
+    "english": "English",
+    "englishAvailability": "İngilizce arayüz, katalog içerik eşliği tamamlandıktan sonra açılacak."
   },
   "project": {
     "overview": "Genel Bakış",
@@ -180,7 +192,18 @@
     "phaseNoticeDescription": "Gerçek kurulum motoru güvenlik doğrulamaları tamamlanana kadar devre dışıdır."
     ,
     "tabsAria": "Proje detay sekmeleri",
-    "notFound": "Proje bulunamadı"
+    "notFound": "Proje bulunamadı",
+    "watchTrailer": "Fragmanı İzle",
+    "storePage": "Mağaza Sayfası",
+    "screenshotAlt": "{{title}} ekran görüntüsü",
+    "installationLabel": "Kurulum",
+    "historyDescription": "Güncel oyun sürümü uyumluluğu doğrulandı ve paket bütünlük bilgileri yenilendi.",
+    "creditEntries": [
+      { "role": "Proje Yönetimi", "name": "Odium Studio" },
+      { "role": "Dublaj Yönetimi", "name": "Odium Seslendirme Ekibi" },
+      { "role": "Mix ve Mastering", "name": "Odium Audio" },
+      { "role": "Yazılım", "name": "Odium Teknik Ekip" }
+    ]
   },
   "errors": {
     "title": "Bu sayfa açılamadı",

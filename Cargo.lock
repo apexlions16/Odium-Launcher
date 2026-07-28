@@ -2270,6 +2270,7 @@ dependencies = [
 name = "odium-launcher"
 version = "0.1.0"
 dependencies = [
+ "odium-security",
  "serde",
  "tauri",
  "tauri-build",
@@ -2281,6 +2282,7 @@ name = "odium-manifest"
 version = "0.1.0"
 dependencies = [
  "serde",
+ "serde_json",
 ]
 
 [[package]]

@@ -76,7 +76,7 @@ export function Sidebar() {
       <div className="border-t border-border-subtle p-3">
         <div
           className={cn(
-            "mb-2 rounded-[var(--radius-md)] bg-white/[0.025] p-3 max-[1180px]:hidden",
+            "mb-2 rounded-[var(--radius-md)] bg-surface-faint p-3 max-[1180px]:hidden",
             collapsed && "hidden",
           )}
         >
@@ -90,7 +90,7 @@ export function Sidebar() {
             </span>
           </div>
           <div className="mt-3 flex items-center gap-2.5">
-            <div className="grid size-8 place-items-center rounded-full border border-white/12 bg-surface-hover font-display text-xs font-semibold">
+            <div className="grid size-8 place-items-center rounded-full border border-border-strong bg-surface-hover font-display text-xs font-semibold">
               O
             </div>
             <div className="min-w-0">
@@ -104,7 +104,7 @@ export function Sidebar() {
 
         <button
           aria-label={collapsed ? t("nav.expand") : t("nav.collapse")}
-          className="flex h-9 w-full items-center justify-center gap-2 rounded-[var(--radius-sm)] text-xs text-text-secondary transition hover:bg-white/6 hover:text-text-primary max-[1180px]:hidden"
+            className="flex h-9 w-full items-center justify-center gap-2 rounded-[var(--radius-sm)] text-xs text-text-secondary transition hover:bg-surface-control hover:text-text-primary max-[1180px]:hidden"
           onClick={() => setCollapsed(!collapsed)}
           type="button"
         >

@@ -22,7 +22,7 @@ export function ProjectCard({
   if (compact) {
     return (
       <Link
-        className="group grid grid-cols-[56px_minmax(0,1fr)_auto] items-center gap-4 rounded-[var(--radius-md)] border border-transparent p-2.5 transition hover:border-border-subtle hover:bg-white/4"
+        className="group grid grid-cols-[56px_minmax(0,1fr)_auto] items-center gap-4 rounded-[var(--radius-md)] border border-transparent p-2.5 transition hover:border-border-subtle hover:bg-surface-subtle"
         to={`/projects/${project.id}`}
       >
         <img
@@ -59,16 +59,16 @@ export function ProjectCard({
       >
         <div className="relative aspect-[16/9] overflow-hidden bg-background-secondary">
           <img
-            alt={`${project.shortTitle} kapak görseli`}
+            alt={t("common.projectCover", { title: project.shortTitle })}
             className="size-full object-cover transition duration-500 ease-[var(--ease-standard)] group-hover:scale-[1.025]"
             loading="lazy"
             src={project.image}
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/5 to-transparent" />
+          <div className="absolute inset-0 bg-[image:var(--image-scrim)]" />
           <div className="absolute right-3 bottom-3 left-3 flex items-end justify-between gap-3">
             <StatusBadge label={project.statusLabel} status={project.status} />
             {project.official ? (
-              <span className="rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-black">
+              <span className="rounded-full bg-accent-primary px-2.5 py-1 text-xs font-semibold text-background-primary">
                 {t("common.official")}
               </span>
             ) : null}

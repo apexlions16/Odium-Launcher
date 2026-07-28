@@ -35,10 +35,10 @@ export function StatusBadge({
         status === "update" &&
           "border-warning/25 bg-warning/10 text-warning",
         status === "in-development" &&
-          "border-white/12 bg-white/7 text-text-secondary",
+          "border-border-strong bg-surface-control text-text-secondary",
         status === "not-found" && "border-error/25 bg-error/10 text-error",
         status === "ready" &&
-          "border-white/16 bg-white/8 text-text-primary",
+          "border-border-strong bg-surface-control text-text-primary",
       )}
     >
       <Icon aria-hidden size={14} weight="bold" />
@@ -46,4 +46,3 @@ export function StatusBadge({
     </span>
   );
 }
-

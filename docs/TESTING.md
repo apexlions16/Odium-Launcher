@@ -1,0 +1,45 @@
+# Test ve Görsel Doğrulama
+
+## Otomatik doğrulama
+
+Depo kökünde:
+
+```powershell
+npm run typecheck
+npm run lint
+npm test
+npm run build
+npm audit --audit-level=high
+cargo fmt --all -- --check
+cargo test --workspace
+cargo clippy --workspace --all-targets -- -D warnings
+npm run tauri -- build --debug --no-bundle
+```
+
+## Duyarlı görünüm matrisi
+
+| Görünüm | Beklenti | 28 Temmuz 2026 sonucu |
+| --- | --- | --- |
+| 1024×640 | Tauri minimumu; kompakt yan menü, yatay taşma yok | Görsel smoke test geçti |
+| 1366×768 | Birincil dizüstü hedefi; ana eylemler ilk görünümde | Görsel smoke test geçti |
+| 1440×900 | Varsayılan pencere; geniş içerik düzeni | Tauri yapılandırması doğrulandı |
+| 1920×1080 | İçerik maksimum genişlikte ortalanır | Görsel smoke test geçti |
+
+Görsel kanıtlar aynı klasörde `odium-home-1024.png`,
+`odium-home-1366.png` ve `odium-home-1920.png` adlarıyla saklanır:
+`C:\Users\hasan\.codex\visualizations\2026\07\28\019fa95a-c0d8-7322-8415-7c58c9a85d2b`
+
+## Tekrarlanabilir masaüstü smoke testi
+
+1. `npm run tauri -- dev` ile uygulamayı açın.
+2. Pencereyi 1024×640, 1366×768 ve 1440×900 boyutlarında kontrol edin.
+3. Başlık çubuğunun sürükleme/küçültme/büyütme işlevlerini deneyin.
+4. Tüm navigasyon hedeflerini klavyeyle dolaşın; odak göstergesi kaybolmamalı.
+5. Kütüphane filtrelerini, aramayı, kart/liste görünümünü ve ayar anahtarlarını
+   deneyin.
+6. Yükleme eylemlerinin Faz 1'de devre dışı kaldığını doğrulayın.
+7. Discord veya mağaza bağlantısının yalnızca izinli `https` adreslerinde
+   açıldığını doğrulayın.
+
+Gerçek indirme/kurulum, bozuk ağ ve rollback senaryoları ilgili motorların
+geldiği Faz 5–7 test planlarına eklenir.

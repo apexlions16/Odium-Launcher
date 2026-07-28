@@ -49,6 +49,9 @@ npm run check:rust
 - [Mimari ve veri akışı](docs/ARCHITECTURE.md)
 - [Tehdit modeli](docs/THREAT_MODEL.md)
 - [Geliştirme planı](docs/ROADMAP.md)
+- [Gereksinim izlenebilirliği](docs/REQUIREMENTS.md)
+- [Faz 1 bağımlılıkları](docs/PHASE_1_DEPENDENCIES.md)
+- [Test ve görsel doğrulama](docs/TESTING.md)
+- [Yerelleştirme politikası](docs/LOCALIZATION.md)
 - [Marka incelemesi](docs/BRAND_AUDIT.md)
 - [Manifest şeması](schemas/project-manifest.schema.json)
-

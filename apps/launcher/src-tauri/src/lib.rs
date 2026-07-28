@@ -1,4 +1,5 @@
 use serde::Serialize;
+use tauri_plugin_opener::OpenerExt;
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -17,6 +18,18 @@ fn health_check() -> AppHealth {
     }
 }
 
+#[tauri::command]
+#[allow(clippy::needless_pass_by_value)] // Tauri injects AppHandle command arguments by value.
+fn open_trusted_external_url(app: tauri::AppHandle, url: String) -> Result<(), &'static str> {
+    if !odium_security::is_trusted_external_url(&url) {
+        return Err("ODIUM-LINK-009");
+    }
+
+    app.opener()
+        .open_url(url, None::<&str>)
+        .map_err(|_| "ODIUM-LINK-010")
+}
+
 /// Starts the Tauri application and registers the deliberately narrow IPC surface.
 ///
 /// # Errors
@@ -26,6 +39,9 @@ fn health_check() -> AppHealth {
 pub fn run() -> Result<(), tauri::Error> {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![health_check])
+        .invoke_handler(tauri::generate_handler![
+            health_check,
+            open_trusted_external_url
+        ])
         .run(tauri::generate_context!())
 }

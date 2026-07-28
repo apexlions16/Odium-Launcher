@@ -76,7 +76,7 @@ export function LibraryPage() {
                 "h-9 rounded-[var(--radius-sm)] px-3 text-xs font-medium transition",
                 filter === item.id
                   ? "bg-text-primary text-background-primary"
-                  : "border border-border-subtle bg-white/3 text-text-secondary hover:bg-white/7 hover:text-text-primary",
+                  : "border border-border-subtle bg-surface-subtle text-text-secondary hover:bg-surface-control hover:text-text-primary",
               )}
               key={item.id}
               onClick={() => setFilter(item.id)}
@@ -96,7 +96,7 @@ export function LibraryPage() {
             />
             <span className="sr-only">{t("library.searchPlaceholder")}</span>
             <input
-              className="h-10 w-full rounded-[var(--radius-sm)] border border-border-subtle bg-white/4 pr-3 pl-10 text-sm placeholder:text-text-secondary/70"
+              className="h-10 w-full rounded-[var(--radius-sm)] border border-border-subtle bg-surface-subtle pr-3 pl-10 text-sm placeholder:text-text-secondary/70"
               onChange={(event) => setQuery(event.target.value)}
               placeholder={t("library.searchPlaceholder")}
               type="search"
@@ -105,7 +105,7 @@ export function LibraryPage() {
           </label>
           <div
             aria-label={t("library.viewAria")}
-            className="flex rounded-[var(--radius-sm)] border border-border-subtle bg-white/3 p-1"
+            className="flex rounded-[var(--radius-sm)] border border-border-subtle bg-surface-subtle p-1"
             role="group"
           >
             <button
@@ -113,7 +113,7 @@ export function LibraryPage() {
               aria-pressed={!listView}
               className={cn(
                 "grid size-8 place-items-center rounded-md text-text-secondary",
-                !listView && "bg-white/10 text-text-primary",
+                !listView && "bg-surface-strong text-text-primary",
               )}
               onClick={() => setListView(false)}
               type="button"
@@ -125,7 +125,7 @@ export function LibraryPage() {
               aria-pressed={listView}
               className={cn(
                 "grid size-8 place-items-center rounded-md text-text-secondary",
-                listView && "bg-white/10 text-text-primary",
+                listView && "bg-surface-strong text-text-primary",
               )}
               onClick={() => setListView(true)}
               type="button"

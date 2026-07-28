@@ -55,8 +55,8 @@ export function HomePage() {
           fetchPriority="high"
           src={featuredProject.image}
         />
-        <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(6,7,6,.98)_0%,rgba(6,7,6,.88)_38%,rgba(6,7,6,.32)_72%,rgba(6,7,6,.24)_100%)] max-md:bg-[linear-gradient(0deg,rgba(6,7,6,.98)_0%,rgba(6,7,6,.68)_70%,rgba(6,7,6,.38)_100%)]" />
-        <div className="absolute inset-0 bg-[linear-gradient(0deg,rgba(6,7,6,.58),transparent_48%)]" />
+        <div className="absolute inset-0 bg-[image:var(--hero-overlay)] max-md:bg-[image:var(--hero-overlay-compact)]" />
+        <div className="absolute inset-0 bg-[image:var(--hero-bottom-scrim)]" />
 
         <motion.div
           animate={{ opacity: 1, x: 0 }}
@@ -69,7 +69,7 @@ export function HomePage() {
               label={featuredProject.statusLabel}
               status={featuredProject.status}
             />
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-black/30 px-2.5 py-1 text-xs text-text-secondary">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-border-strong bg-overlay-control px-2.5 py-1 text-xs text-text-secondary">
               <ShieldCheckIcon aria-hidden size={14} />
               {t("home.officialProject")}
             </span>
@@ -78,17 +78,17 @@ export function HomePage() {
             {t("home.eyebrow")}
           </p>
           <h1 className="mt-3 max-w-xl font-display text-5xl leading-[0.96] font-semibold tracking-[-0.055em] text-balance sm:text-6xl lg:text-7xl">
-            MiSide
+            {featuredProject.shortTitle}
             <span className="mt-2 block text-[0.58em] leading-none font-medium tracking-[-0.035em] text-text-secondary">
-              Türkçe Dublaj
+              {featuredProject.localizationType}
             </span>
           </h1>
-          <p className="mt-6 max-w-lg text-sm leading-6 text-[#d2d3cf] sm:text-base">
+          <p className="mt-6 max-w-lg text-sm leading-6 text-text-on-image sm:text-base">
             {t("home.featuredDescription")}
           </p>
           <div className="mt-7 flex flex-wrap gap-3">
             <Link
-              className="inline-flex h-11 items-center gap-2 rounded-[var(--radius-md)] bg-white px-4 text-sm font-semibold text-black transition hover:bg-[#e8e8e5] active:translate-y-px"
+              className="inline-flex h-11 items-center gap-2 rounded-[var(--radius-md)] bg-accent-primary px-4 text-sm font-semibold text-background-primary transition hover:bg-accent-hover active:translate-y-px"
               to={`/projects/${featuredProject.id}`}
             >
               <PlayIcon aria-hidden size={17} weight="fill" />
@@ -96,7 +96,7 @@ export function HomePage() {
             </Link>
             <button
               aria-describedby="phase-one-install-note"
-              className="inline-flex h-11 cursor-not-allowed items-center gap-2 rounded-[var(--radius-md)] border border-white/14 bg-black/25 px-4 text-sm font-medium text-text-secondary"
+              className="inline-flex h-11 cursor-not-allowed items-center gap-2 rounded-[var(--radius-md)] border border-border-strong bg-overlay-soft px-4 text-sm font-medium text-text-secondary"
               disabled
               type="button"
             >
@@ -109,7 +109,7 @@ export function HomePage() {
           </p>
         </motion.div>
 
-        <div className="absolute right-6 bottom-6 z-10 hidden w-64 rounded-[var(--radius-md)] border border-white/12 bg-black/55 p-4 backdrop-blur-md xl:block">
+        <div className="absolute right-6 bottom-6 z-10 hidden w-64 rounded-[var(--radius-md)] border border-border-strong bg-overlay-panel p-4 backdrop-blur-md xl:block">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium">{t("home.systemCheck")}</span>
             <CheckCircleIcon
@@ -205,7 +205,7 @@ export function HomePage() {
           <div className="space-y-1">
             {newsItems.map((item) => (
               <article
-                className="grid grid-cols-[72px_minmax(0,1fr)] gap-3 rounded-[var(--radius-md)] p-2.5 transition hover:bg-white/4"
+                className="grid grid-cols-[72px_minmax(0,1fr)] gap-3 rounded-[var(--radius-md)] p-2.5 transition hover:bg-surface-subtle"
                 key={item.id}
               >
                 <img
@@ -230,7 +230,7 @@ export function HomePage() {
         </section>
       </div>
 
-      <section className="mb-4 grid overflow-hidden rounded-[var(--radius-lg)] border border-border-subtle bg-[#111210] lg:grid-cols-[1fr_auto]">
+      <section className="mb-4 grid overflow-hidden rounded-[var(--radius-lg)] border border-border-subtle bg-community-surface lg:grid-cols-[1fr_auto]">
         <div className="p-6 lg:p-8">
           <h2 className="max-w-xl font-display text-3xl font-semibold tracking-[-0.04em] text-balance">
             {t("home.communityTitle")}
@@ -242,7 +242,7 @@ export function HomePage() {
         <div className="grid grid-cols-2 border-t border-border-subtle lg:w-[420px] lg:grid-cols-4 lg:border-t-0 lg:border-l">
           {communityLinks.map(({ label, url, icon: Icon }) => (
             <button
-              className="flex min-h-24 flex-col items-center justify-center gap-2 border-r border-border-subtle text-xs text-text-secondary transition last:border-r-0 hover:bg-white/5 hover:text-text-primary lg:min-h-full"
+              className="flex min-h-24 flex-col items-center justify-center gap-2 border-r border-border-subtle text-xs text-text-secondary transition last:border-r-0 hover:bg-surface-subtle hover:text-text-primary lg:min-h-full"
               key={label}
               onClick={() => void openTrustedExternalUrl(url)}
               type="button"

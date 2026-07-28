@@ -26,7 +26,8 @@
     "unreadNotifications": "2 unread notifications",
     "official": "Official",
     "accountNotRequired": "No account required",
-    "viewProject": "View {{title}} project"
+    "viewProject": "View {{title}} project",
+    "projectCover": "{{title}} cover image"
   },
   "nav": {
     "home": "Home",
@@ -98,7 +99,8 @@
     "speedLimitLabel": "Speed limit",
     "unlimited": "Unlimited",
     "completed": "Completed",
-    "verifiedChecksum": "1.6 GB · SHA-256 verified"
+    "verifiedChecksum": "1.6 GB · SHA-256 verified",
+    "completedProjectFallback": "Completed project"
   },
   "news": {
     "title": "News",
@@ -124,7 +126,16 @@
     "logs": "Support Package",
     "logsDescription": "Export a log bundle with personal paths masked.",
     "export": "Export Log Package",
-    "discord": "Discord Support"
+    "discord": "Discord Support",
+    "discordDescription": "Join the Odium Discord server for community support and known project-specific issues.",
+    "topics": {
+      "gameNotFound": "Game not found",
+      "installationIncomplete": "Installation does not complete",
+      "fileVerification": "File verification",
+      "dubbingNotWorking": "Dubbing does not work",
+      "safeRemoval": "Safely remove a mod",
+      "afterGameUpdate": "After a game update"
+    }
   },
   "settings": {
     "title": "Settings",
@@ -161,7 +172,8 @@
     "categoriesAria": "Settings categories",
     "language": "Language",
     "turkish": "Türkçe",
-    "english": "English"
+    "english": "English",
+    "englishAvailability": "The English interface will be enabled after localized catalog content reaches parity."
   },
   "project": {
     "overview": "Overview",
@@ -180,7 +192,18 @@
     "phaseNoticeDescription": "The real installation engine remains disabled until security checks are complete."
     ,
     "tabsAria": "Project detail tabs",
-    "notFound": "Project not found"
+    "notFound": "Project not found",
+    "watchTrailer": "Watch Trailer",
+    "storePage": "Store Page",
+    "screenshotAlt": "{{title}} screenshot",
+    "installationLabel": "Installation",
+    "historyDescription": "Compatibility with the current game build was verified and package integrity metadata was refreshed.",
+    "creditEntries": [
+      { "role": "Project Management", "name": "Odium Studio" },
+      { "role": "Dubbing Direction", "name": "Odium Voice Team" },
+      { "role": "Mix and Mastering", "name": "Odium Audio" },
+      { "role": "Software", "name": "Odium Technical Team" }
+    ]
   },
   "errors": {
     "title": "This page could not be opened",

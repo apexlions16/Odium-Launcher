@@ -10,7 +10,7 @@ export function NewsPage() {
   return (
     <div className="mx-auto w-full max-w-[1350px] p-6 lg:p-8">
       <PageHeader description={t("news.description")} title={t("news.title")} />
-      <div className="mt-5 inline-flex items-center gap-2 rounded-[var(--radius-sm)] border border-border-subtle bg-white/3 px-3 py-2 text-xs text-text-secondary">
+      <div className="mt-5 inline-flex items-center gap-2 rounded-[var(--radius-sm)] border border-border-subtle bg-surface-subtle px-3 py-2 text-xs text-text-secondary">
         <CloudArrowDownIcon aria-hidden size={16} />
         {t("news.cached")}
       </div>
@@ -45,4 +45,3 @@ export function NewsPage() {
     </div>
   );
 }
-

@@ -62,7 +62,7 @@ export function CommunityPage() {
             onClick={() => void openTrustedExternalUrl(url)}
             type="button"
           >
-            <span className="grid size-11 place-items-center rounded-[var(--radius-md)] bg-white/6 text-text-secondary transition group-hover:text-text-primary">
+              <span className="grid size-11 place-items-center rounded-[var(--radius-md)] bg-surface-control text-text-secondary transition group-hover:text-text-primary">
               <Icon aria-hidden size={23} />
             </span>
             <span>
@@ -79,7 +79,7 @@ export function CommunityPage() {
       <section className="relative mt-5 overflow-hidden rounded-[var(--radius-lg)] border border-border-subtle bg-surface-primary p-7 lg:p-10">
         <img
           alt=""
-          className="absolute inset-y-0 right-0 hidden h-full w-1/2 object-cover opacity-30 [mask-image:linear-gradient(to_right,transparent,black)] lg:block"
+          className="absolute inset-y-0 right-0 hidden h-full w-1/2 object-cover opacity-30 [mask-image:var(--fade-mask)] lg:block"
           src="/projects/fnafsb.jpg"
         />
         <div className="relative max-w-2xl">
@@ -105,4 +105,3 @@ export function CommunityPage() {
     </div>
   );
 }
-

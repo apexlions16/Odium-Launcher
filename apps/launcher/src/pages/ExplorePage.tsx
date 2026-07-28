@@ -37,7 +37,7 @@ export function ExplorePage() {
               "h-9 rounded-[var(--radius-sm)] px-3 text-xs font-medium transition",
               filter === id
                 ? "bg-text-primary text-background-primary"
-                : "border border-border-subtle bg-white/3 text-text-secondary hover:bg-white/7 hover:text-text-primary",
+              : "border border-border-subtle bg-surface-subtle text-text-secondary hover:bg-surface-control hover:text-text-primary",
             )}
             key={id}
             onClick={() => setFilter(id)}
@@ -55,4 +55,3 @@ export function ExplorePage() {
     </div>
   );
 }
-

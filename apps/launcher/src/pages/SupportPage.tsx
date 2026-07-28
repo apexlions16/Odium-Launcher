@@ -16,12 +16,12 @@ import { PageHeader } from "../components/ui/PageHeader";
 import { openTrustedExternalUrl } from "../lib/external-links";
 
 const topics = [
-  { title: "Oyun bulunamadı", icon: GameControllerIcon },
-  { title: "Kurulum tamamlanmıyor", icon: WrenchIcon },
-  { title: "Dosya doğrulama", icon: ShieldCheckIcon },
-  { title: "Dublaj çalışmıyor", icon: FileMagnifyingGlassIcon },
-  { title: "Modu güvenli kaldırma", icon: ArchiveIcon },
-  { title: "Oyun güncellemesinden sonra", icon: FolderOpenIcon },
+  { key: "gameNotFound", icon: GameControllerIcon },
+  { key: "installationIncomplete", icon: WrenchIcon },
+  { key: "fileVerification", icon: ShieldCheckIcon },
+  { key: "dubbingNotWorking", icon: FileMagnifyingGlassIcon },
+  { key: "safeRemoval", icon: ArchiveIcon },
+  { key: "afterGameUpdate", icon: FolderOpenIcon },
 ] as const;
 
 export function SupportPage() {
@@ -52,14 +52,16 @@ export function SupportPage() {
           {t("support.faq")}
         </h2>
         <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {topics.map(({ title, icon: Icon }) => (
+          {topics.map(({ key, icon: Icon }) => (
             <button
               className="group flex items-center gap-3 rounded-[var(--radius-md)] border border-border-subtle bg-surface-primary p-4 text-left transition hover:bg-surface-hover"
-              key={title}
+              key={key}
               type="button"
             >
               <Icon aria-hidden className="text-text-secondary" size={20} />
-              <span className="flex-1 text-sm font-medium">{title}</span>
+              <span className="flex-1 text-sm font-medium">
+                {t(`support.topics.${key}`)}
+              </span>
               <CaretRightIcon
                 aria-hidden
                 className="text-text-secondary transition group-hover:translate-x-0.5"
@@ -93,8 +95,7 @@ export function SupportPage() {
             {t("support.discord")}
           </h2>
           <p className="mt-2 max-w-lg text-sm leading-6 text-text-secondary">
-            Topluluk desteği ve proje özelindeki bilinen sorunlar için Odium
-            Discord sunucusuna katıl.
+            {t("support.discordDescription")}
           </p>
           <ActionButton
             className="mt-5"
@@ -109,4 +110,3 @@ export function SupportPage() {
     </div>
   );
 }
-

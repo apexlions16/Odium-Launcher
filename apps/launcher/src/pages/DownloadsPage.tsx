@@ -9,9 +9,11 @@ import { Link } from "react-router";
 
 import { EmptyState } from "../components/ui/EmptyState";
 import { PageHeader } from "../components/ui/PageHeader";
+import { getProject } from "../data/projects";
 
 export function DownloadsPage() {
   const { t } = useTranslation();
+  const completedProject = getProject("outlast");
 
   return (
     <div className="mx-auto w-full max-w-[1350px] p-6 lg:p-8">
@@ -67,7 +69,7 @@ export function DownloadsPage() {
         <h2 className="font-display text-lg font-semibold">
           {t("downloads.history")}
         </h2>
-        <div className="mt-4 flex items-center justify-between gap-4 rounded-[var(--radius-md)] bg-white/[0.025] p-3">
+        <div className="mt-4 flex items-center justify-between gap-4 rounded-[var(--radius-md)] bg-surface-faint p-3">
           <div className="flex min-w-0 items-center gap-3">
             <img
               alt=""
@@ -75,7 +77,9 @@ export function DownloadsPage() {
               src="/projects/outlast.jpg"
             />
             <div className="min-w-0">
-              <p className="truncate text-sm font-medium">Outlast Türkçe Dublaj</p>
+              <p className="truncate text-sm font-medium">
+                {completedProject?.title ?? t("downloads.completedProjectFallback")}
+              </p>
               <p className="mt-1 text-xs text-text-secondary">
                 {t("downloads.verifiedChecksum")}
               </p>

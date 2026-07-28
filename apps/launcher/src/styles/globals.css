@@ -6,15 +6,27 @@
   --color-surface-primary: var(--surface-primary);
   --color-surface-hover: var(--surface-hover);
   --color-surface-selected: var(--surface-selected);
+  --color-surface-faint: var(--surface-faint);
+  --color-surface-subtle: var(--surface-subtle);
+  --color-surface-control: var(--surface-control);
+  --color-surface-strong: var(--surface-strong);
+  --color-community-surface: var(--community-surface);
   --color-accent-primary: var(--accent-primary);
   --color-accent-secondary: var(--accent-secondary);
+  --color-accent-hover: var(--accent-hover);
   --color-text-primary: var(--text-primary);
   --color-text-secondary: var(--text-secondary);
+  --color-text-on-image: var(--text-on-image);
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-error: var(--error);
+  --color-danger-hover: var(--danger-hover);
   --color-border-subtle: var(--border-subtle);
+  --color-border-strong: var(--border-strong);
   --color-overlay: var(--overlay);
+  --color-overlay-soft: var(--overlay-soft);
+  --color-overlay-control: var(--overlay-control);
+  --color-overlay-panel: var(--overlay-panel);
   --font-display: "Space Grotesk", "Segoe UI Variable Display", "Segoe UI", sans-serif;
   --font-body: "Inter", "Segoe UI Variable Text", "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
@@ -30,15 +42,49 @@
   --surface-primary: #141513;
   --surface-hover: #1a1b19;
   --surface-selected: #20211f;
+  --surface-faint: rgb(255 255 255 / 1.8%);
+  --surface-subtle: rgb(255 255 255 / 3%);
+  --surface-control: rgb(255 255 255 / 6%);
+  --surface-strong: rgb(255 255 255 / 10%);
+  --community-surface: #111210;
   --accent-primary: #f4f4f1;
   --accent-secondary: #a7a8a3;
+  --accent-hover: #e8e8e5;
   --text-primary: #f4f4f1;
   --text-secondary: #a7a8a3;
+  --text-on-image: #d2d3cf;
   --success: #8fa891;
   --warning: #b3a17f;
   --error: #c78686;
+  --danger-hover: #c42b1c;
   --border-subtle: rgb(255 255 255 / 9%);
+  --border-strong: rgb(255 255 255 / 14%);
   --overlay: rgb(0 0 0 / 72%);
+  --overlay-soft: rgb(0 0 0 / 25%);
+  --overlay-control: rgb(0 0 0 / 30%);
+  --overlay-panel: rgb(0 0 0 / 55%);
+  --hero-overlay: linear-gradient(
+    90deg,
+    rgb(6 7 6 / 98%) 0%,
+    rgb(6 7 6 / 88%) 38%,
+    rgb(6 7 6 / 32%) 72%,
+    rgb(6 7 6 / 24%) 100%
+  );
+  --hero-overlay-compact: linear-gradient(
+    0deg,
+    rgb(6 7 6 / 98%) 0%,
+    rgb(6 7 6 / 68%) 70%,
+    rgb(6 7 6 / 38%) 100%
+  );
+  --hero-bottom-scrim: linear-gradient(0deg, rgb(6 7 6 / 58%), transparent 48%);
+  --detail-overlay: linear-gradient(
+    0deg,
+    var(--background-primary) 0%,
+    rgb(11 12 11 / 84%) 30%,
+    rgb(11 12 11 / 28%) 100%
+  );
+  --image-scrim: linear-gradient(to top, rgb(0 0 0 / 75%), rgb(0 0 0 / 5%), transparent);
+  --fade-mask: linear-gradient(to right, transparent, black);
   --titlebar-height: 48px;
   --sidebar-width: 240px;
   --sidebar-compact-width: 76px;
@@ -50,7 +96,7 @@
 
 * {
   box-sizing: border-box;
-  scrollbar-color: #363834 transparent;
+  scrollbar-color: var(--surface-selected) transparent;
   scrollbar-width: thin;
 }
 

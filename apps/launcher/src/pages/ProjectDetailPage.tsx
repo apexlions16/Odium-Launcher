@@ -56,19 +56,19 @@ export function ProjectDetailPage() {
           className="absolute inset-0 size-full object-cover"
           src={project.image}
         />
-        <div className="absolute inset-0 bg-[linear-gradient(0deg,#0b0c0b_0%,rgba(11,12,11,.84)_30%,rgba(11,12,11,.28)_100%)]" />
+        <div className="absolute inset-0 bg-[image:var(--detail-overlay)]" />
         <div className="relative mx-auto flex min-h-[430px] max-w-[1500px] items-end p-6 lg:p-10">
           <div className="max-w-4xl">
             <div className="flex flex-wrap items-center gap-2">
               <StatusBadge label={project.statusLabel} status={project.status} />
-              <span className="rounded-full border border-white/12 bg-black/30 px-2.5 py-1 text-xs text-text-secondary">
+              <span className="rounded-full border border-border-strong bg-overlay-control px-2.5 py-1 text-xs text-text-secondary">
                 {project.localizationType}
               </span>
             </div>
             <h1 className="mt-5 max-w-3xl font-display text-4xl leading-[1] font-semibold tracking-[-0.05em] text-balance md:text-6xl">
               {project.title}
             </h1>
-            <p className="mt-4 max-w-2xl text-sm leading-6 text-[#d2d3cf] md:text-base">
+            <p className="mt-4 max-w-2xl text-sm leading-6 text-text-on-image md:text-base">
               {project.description}
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
@@ -88,7 +88,7 @@ export function ProjectDetailPage() {
                   variant="secondary"
                 >
                   <PlayIcon aria-hidden size={17} />
-                  Fragmanı İzle
+                  {t("project.watchTrailer")}
                 </ActionButton>
               ) : null}
               {project.storeUrl ? (
@@ -101,7 +101,7 @@ export function ProjectDetailPage() {
                   variant="quiet"
                 >
                   <ArrowSquareOutIcon aria-hidden size={17} />
-                  Mağaza Sayfası
+                  {t("project.storePage")}
                 </ActionButton>
               ) : null}
             </div>
@@ -147,7 +147,7 @@ export function ProjectDetailPage() {
               </p>
               <div className="mt-7 aspect-[16/7] overflow-hidden rounded-[var(--radius-lg)] border border-border-subtle bg-surface-primary">
                 <img
-                  alt={`${project.shortTitle} ekran görüntüsü`}
+                  alt={t("project.screenshotAlt", { title: project.shortTitle })}
                   className="size-full object-cover"
                   src={project.image}
                 />
@@ -220,7 +220,7 @@ export function ProjectDetailPage() {
             <article className="mt-5 rounded-[var(--radius-lg)] border border-border-subtle bg-surface-primary p-5">
               <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
                 <div className="flex items-start gap-4">
-                  <span className="grid size-11 place-items-center rounded-[var(--radius-md)] bg-white/6 text-text-secondary">
+                  <span className="grid size-11 place-items-center rounded-[var(--radius-md)] bg-surface-control text-text-secondary">
                     <PackageIcon aria-hidden size={22} />
                   </span>
                   <div>
@@ -233,7 +233,7 @@ export function ProjectDetailPage() {
                 <div className="text-sm md:text-right">
                   <p>{project.downloadSize}</p>
                   <p className="mt-1 text-xs text-text-secondary">
-                    Kurulum: {project.installedSize}
+                    {t("project.installationLabel")}: {project.installedSize}
                   </p>
                 </div>
               </div>
@@ -260,15 +260,14 @@ export function ProjectDetailPage() {
               {t("project.credits")}
             </h2>
             <div className="mt-5 grid gap-3 md:grid-cols-2">
-              {[
-                ["Proje Yönetimi", "Odium Studio"],
-                ["Dublaj Yönetimi", "Odium Seslendirme Ekibi"],
-                ["Mix ve Mastering", "Odium Audio"],
-                ["Yazılım", "Odium Teknik Ekip"],
-              ].map(([role, name]) => (
+              {(
+                t("project.creditEntries", {
+                  returnObjects: true,
+                }) as { role: string; name: string }[]
+              ).map(({ role, name }) => (
                 <div
                   className="rounded-[var(--radius-md)] border border-border-subtle bg-surface-primary p-4"
-                  key={role}
+                  key={`${role}-${name}`}
                 >
                   <p className="text-xs text-text-secondary">{role}</p>
                   <p className="mt-1 text-sm font-medium">{name}</p>
@@ -298,8 +297,7 @@ export function ProjectDetailPage() {
                   </span>
                 </div>
                 <p className="mt-2 text-sm leading-6 text-text-secondary">
-                  Güncel oyun sürümü uyumluluğu doğrulandı ve paket bütünlük
-                  bilgileri yenilendi.
+                  {t("project.historyDescription")}
                 </p>
               </div>
             </div>

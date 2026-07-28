@@ -45,7 +45,7 @@ function ToggleRow({
           onChange={(event) => onChange(event.target.checked)}
           type="checkbox"
         />
-        <span className="block h-6 w-11 rounded-full border border-white/12 bg-white/8 transition peer-checked:bg-text-primary" />
+        <span className="block h-6 w-11 rounded-full border border-border-strong bg-surface-control transition peer-checked:bg-text-primary" />
         <span className="absolute top-1 left-1 size-4 rounded-full bg-text-secondary transition peer-checked:translate-x-5 peer-checked:bg-background-primary" />
       </span>
     </label>
@@ -53,7 +53,7 @@ function ToggleRow({
 }
 
 export function SettingsPage() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [section, setSection] = useState<SettingsSection>("general");
   const preferences = usePreferencesStore();
 
@@ -84,7 +84,7 @@ export function SettingsPage() {
                 "flex h-10 w-full items-center gap-3 rounded-[var(--radius-sm)] px-3 text-left text-sm transition",
                 section === id
                   ? "bg-surface-selected text-text-primary"
-                  : "text-text-secondary hover:bg-white/5 hover:text-text-primary",
+                  : "text-text-secondary hover:bg-surface-subtle hover:text-text-primary",
               )}
               key={id}
               onClick={() => setSection(id)}
@@ -122,13 +122,16 @@ export function SettingsPage() {
                 <label className="grid gap-2 py-4 text-sm">
                   <span className="font-medium">{t("settings.language")}</span>
                   <select
+                    aria-describedby="language-availability"
                     className="h-10 max-w-xs rounded-[var(--radius-sm)] border border-border-subtle bg-background-secondary px-3 text-sm"
-                    onChange={(event) => void i18n.changeLanguage(event.target.value)}
-                    value={i18n.language}
+                    disabled
+                    value="tr"
                   >
                     <option value="tr">{t("settings.turkish")}</option>
-                    <option value="en">{t("settings.english")}</option>
                   </select>
+                  <span className="text-xs text-text-secondary" id="language-availability">
+                    {t("settings.englishAvailability")}
+                  </span>
                 </label>
                 <label className="grid gap-2 py-4 text-sm">
                   <span className="font-medium">{t("settings.closeBehavior")}</span>

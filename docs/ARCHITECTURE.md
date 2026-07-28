@@ -51,11 +51,19 @@ Navigasyon, erişilebilirlik, form doğrulamasının ilk katmanı, sorgu önbell
 işlem durumunun sunumundan sorumludur. Keyfî dosya yolu yazamaz, shell komutu
 çalıştıramaz ve manifesti güvenilir ilan edemez.
 
+Tarayıcı geliştirme önizlemesindeki URL kontrolü yalnızca kullanıcı deneyimi
+korumasıdır. Paketli uygulamada dış bağlantı açma yetkisi frontend'e verilmez;
+UI yalnızca `open_trusted_external_url` komutuna niyet gönderir.
+
 ### Rust backend
 
 Oyun algılama, imza ve hash doğrulama, indirme, staging, yedek, rollback,
 veritabanı işlemleri, güvenli dış URL açma ve ayrıcalıklı yardımcı sürecin
 politika kararlarından sorumludur.
+
+`open_trusted_external_url`, URL'yi `odium-security` içindeki tek izinli host
+politikasıyla doğrular ve ancak bundan sonra Rust tarafındaki Tauri opener
+entegrasyonunu çağırır. Bu karar JavaScript doğrulamasına güvenmez.
 
 ### Veri katmanı
 
@@ -69,4 +77,3 @@ kaynağıdır. Dosya sistemi değişikliği ile veritabanı kaydı aynı işlem 
 `DownloadProvider` kaynak URL üretimini indirme motorundan ayırır.
 `InstallationPlan` yalnızca izinli dosya operasyonlarını taşır; komut veya
 script alanı içermez.
-

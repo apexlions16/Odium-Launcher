@@ -8,18 +8,6 @@
     "core:window:allow-close",
     "core:window:allow-minimize",
     "core:window:allow-toggle-maximize",
-    "core:window:allow-start-dragging",
-    {
-      "identifier": "opener:allow-open-url",
-      "allow": [
-        { "url": "https://odiumtr.com/*" },
-        { "url": "https://discord.gg/odium*" },
-        { "url": "https://www.youtube.com/@StudiOdium*" },
-        { "url": "https://www.instagram.com/odium.studio*" },
-        { "url": "https://x.com/studiodium*" },
-        { "url": "https://store.steampowered.com/*" }
-      ]
-    }
+    "core:window:allow-start-dragging"
   ]
 }
-

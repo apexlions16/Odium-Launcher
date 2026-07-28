@@ -32,5 +32,6 @@ olarak genişletilir. Resmî site logosu ve proje kapakları yalnızca geliştir
 `apps/launcher/public/brand` ve `apps/launcher/public/projects` altındaki
 dosyalar Odium'un resmî sitesinden alınmıştır. Üçüncü taraf oyun kapaklarının
 nihai launcher dağıtımında kullanım yetkisi yayın öncesi ayrıca teyit
-edilmelidir.
-
+edilmelidir. Dosya bazlı kaynak URL'leri ve hash'ler
+[`apps/launcher/public/ASSET_PROVENANCE.md`](../apps/launcher/public/ASSET_PROVENANCE.md)
+belgesinde kayıtlıdır.

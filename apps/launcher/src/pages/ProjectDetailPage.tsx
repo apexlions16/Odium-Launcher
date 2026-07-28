@@ -8,6 +8,7 @@ import {
   ShieldCheckIcon,
   StorefrontIcon,
 } from "@phosphor-icons/react";
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
@@ -17,6 +18,12 @@ import { StatusBadge } from "../components/ui/StatusBadge";
 import { getProject } from "../data/projects";
 import { cn } from "../lib/cn";
 import { openTrustedExternalUrl } from "../lib/external-links";
+import {
+  getDetectableGames,
+  getDetectedGames,
+  type DetectedGame,
+} from "../lib/native-data";
+import type { Project } from "../types/project";
 
 type ProjectTab = "overview" | "packages" | "credits" | "history";
 
@@ -24,7 +31,48 @@ export function ProjectDetailPage() {
   const { projectId } = useParams();
   const { t } = useTranslation();
   const [tab, setTab] = useState<ProjectTab>("overview");
-  const project = getProject(projectId);
+  const catalogProject = getProject(projectId);
+  const detectedQuery = useQuery({
+    queryKey: ["games", "detected"],
+    queryFn: getDetectedGames,
+  });
+  const detectableQuery = useQuery({
+    queryKey: ["games", "detectable"],
+    queryFn: getDetectableGames,
+  });
+  const installation = detectedQuery.data?.find(
+    (game) => game.projectId === projectId,
+  );
+  const isDetectable = detectableQuery.data?.some(
+    (game) => game.projectId === projectId,
+  );
+  const storeLabels: Record<DetectedGame["store"], Project["store"]> = {
+    steam: "Steam",
+    epic: "Epic Games",
+    gog: "GOG",
+    manual: "Manual",
+  };
+  const project =
+    catalogProject && isDetectable
+      ? installation
+        ? {
+            ...catalogProject,
+            status: "ready" as const,
+            statusLabel: t("library.verifiedInstallation"),
+            store: storeLabels[installation.store],
+            storeLabel:
+              installation.store === "manual"
+                ? t("library.manualStore")
+                : undefined,
+            supportedBuild:
+              installation.buildId ?? installation.signatureId,
+          }
+        : {
+            ...catalogProject,
+            status: "not-found" as const,
+            statusLabel: t("library.gameNotFound"),
+          }
+      : catalogProject;
 
   if (!project) {
     return (
@@ -165,7 +213,9 @@ export function ProjectDetailPage() {
                     <dt className="text-xs text-text-secondary">
                       {t("project.store")}
                     </dt>
-                    <dd className="mt-1 font-medium">{project.store}</dd>
+                    <dd className="mt-1 font-medium">
+                      {project.storeLabel ?? project.store}
+                    </dd>
                   </div>
                 </div>
                 <div className="flex items-start gap-3">

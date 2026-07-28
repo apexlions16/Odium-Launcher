@@ -20,7 +20,8 @@ export interface Project {
   localizationType: LocalizationType;
   status: ProjectStatus;
   statusLabel: string;
-  store: "Steam" | "Epic Games" | "GOG";
+  store: "Steam" | "Epic Games" | "GOG" | "Manual";
+  storeLabel?: string;
   modVersion: string;
   supportedBuild: string;
   updatedAt: string;
@@ -31,4 +32,3 @@ export interface Project {
   trailerUrl?: string;
   storeUrl?: string;
 }
-

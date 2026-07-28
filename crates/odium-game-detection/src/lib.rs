@@ -1,7 +1,12 @@
-use std::fs::{self, File};
+use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read};
 use std::path::{Component, Path, PathBuf};
 
+use cap_fs_ext::{DirExt, FollowSymlinks, OpenOptionsFollowExt};
+use cap_std::{
+    ambient_authority,
+    fs::{Dir, OpenOptions as CapabilityOpenOptions},
+};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use thiserror::Error;
@@ -58,6 +63,7 @@ pub struct FileProbe {
 pub struct VersionSignature {
     pub id: String,
     pub files: Vec<FileProbe>,
+    pub accepted_build_ids: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -169,19 +175,26 @@ pub fn builtin_supported_games() -> Vec<SupportedGame> {
         executable_candidates: vec!["MiSideFull.exe".to_owned()],
         required_files: vec!["MiSideFull_Data".to_owned()],
         signatures: vec![VersionSignature {
-            id: "miside-unity-layout-v1".to_owned(),
+            id: "miside-steam-19029065".to_owned(),
             files: vec![
                 FileProbe {
                     relative_path: "MiSideFull.exe".to_owned(),
-                    expected_size: None,
-                    sha256: None,
+                    expected_size: Some(884_240),
+                    sha256: Some(
+                        "562723c950c2be95ecbdc516530aee56b97837e2ac6610b8b5bce394e23022c0"
+                            .to_owned(),
+                    ),
                 },
                 FileProbe {
                     relative_path: "MiSideFull_Data/globalgamemanagers".to_owned(),
-                    expected_size: None,
-                    sha256: None,
+                    expected_size: Some(798_116),
+                    sha256: Some(
+                        "fab2e0f629a00af7a46d11a9db4e1c0a0c6c08bd41745e1e1b32b3a9a1928ef0"
+                            .to_owned(),
+                    ),
                 },
             ],
+            accepted_build_ids: vec!["19029065".to_owned()],
         }],
     }]
 }
@@ -388,8 +401,11 @@ fn validate_detected_path(
     let executable_path = game
         .executable_candidates
         .iter()
-        .filter_map(|relative| resolve_existing_path(&root, relative).ok())
-        .find(|path| path.is_file())
+        .find_map(|relative| {
+            open_verified_file(&root, relative)
+                .ok()
+                .map(|(path, _)| path)
+        })
         .ok_or(DetectionError::MissingExecutable)?;
 
     for required in &game.required_files {
@@ -400,6 +416,13 @@ fn validate_detected_path(
         .signatures
         .iter()
         .filter(|signature| signature.files.len() >= 2)
+        .filter(|signature| {
+            signature.accepted_build_ids.is_empty()
+                || store == GameStore::Manual
+                || build_id
+                    .as_ref()
+                    .is_some_and(|build_id| signature.accepted_build_ids.contains(build_id))
+        })
         .find(|signature| signature_matches(&root, signature).unwrap_or(false))
         .ok_or(DetectionError::VerificationFailed)?;
 
@@ -515,11 +538,19 @@ fn detect_steam_installation(
 }
 
 fn read_limited_text(path: &Path) -> Result<String, DetectionError> {
-    let metadata = fs::metadata(path).map_err(DetectionError::Io)?;
-    if metadata.len() > MAX_MANIFEST_BYTES {
+    let mut file = open_path_without_links(path)?;
+    if file.metadata().map_err(DetectionError::Io)?.len() > MAX_MANIFEST_BYTES {
         return Err(DetectionError::ManifestTooLarge);
     }
-    fs::read_to_string(path).map_err(DetectionError::Io)
+    let mut payload = Vec::new();
+    file.by_ref()
+        .take(MAX_MANIFEST_BYTES + 1)
+        .read_to_end(&mut payload)
+        .map_err(DetectionError::Io)?;
+    if payload.len() as u64 > MAX_MANIFEST_BYTES {
+        return Err(DetectionError::ManifestTooLarge);
+    }
+    String::from_utf8(payload).map_err(|_| DetectionError::MalformedManifest)
 }
 
 #[derive(Debug, Deserialize)]
@@ -535,26 +566,38 @@ struct EpicManifest {
     incomplete_install: bool,
 }
 
-fn read_epic_manifests(directory: &Path) -> Result<Vec<EpicManifest>, DetectionError> {
+fn read_epic_manifests(
+    directory: &Path,
+) -> Result<(Vec<EpicManifest>, Vec<DetectionIssue>), DetectionError> {
     if !directory.is_dir() {
-        return Ok(vec![]);
+        return Ok((vec![], vec![]));
     }
     let mut manifests = Vec::new();
+    let mut issues = Vec::new();
     for entry in fs::read_dir(directory).map_err(DetectionError::Io)? {
-        let entry = entry.map_err(DetectionError::Io)?;
+        let entry = match entry {
+            Ok(entry) => entry,
+            Err(error) => {
+                issues.push(issue(GameStore::Epic, &DetectionError::Io(error)));
+                continue;
+            }
+        };
         if entry.path().extension().and_then(|value| value.to_str()) != Some("item") {
             continue;
         }
-        let manifest = serde_json::from_str(&read_limited_text(&entry.path())?)
-            .map_err(|_| DetectionError::MalformedManifest)?;
-        manifests.push(manifest);
+        match read_limited_text(&entry.path()).and_then(|payload| {
+            serde_json::from_str(&payload).map_err(|_| DetectionError::MalformedManifest)
+        }) {
+            Ok(manifest) => manifests.push(manifest),
+            Err(error) => issues.push(issue(GameStore::Epic, &error)),
+        }
     }
-    Ok(manifests)
+    Ok((manifests, issues))
 }
 
 fn epic_library_folders(directory: &Path) -> Result<Vec<PathBuf>, DetectionError> {
     let mut folders = std::collections::BTreeSet::new();
-    for manifest in read_epic_manifests(directory)? {
+    for manifest in read_epic_manifests(directory)?.0 {
         if manifest.incomplete_install {
             continue;
         }
@@ -566,8 +609,8 @@ fn epic_library_folders(directory: &Path) -> Result<Vec<PathBuf>, DetectionError
 }
 
 fn scan_epic(provider: &EpicProvider, games: &[SupportedGame]) -> ScanReport {
-    let manifests = match read_epic_manifests(&provider.manifest_directory) {
-        Ok(manifests) => manifests,
+    let (manifests, issues) = match read_epic_manifests(&provider.manifest_directory) {
+        Ok(result) => result,
         Err(error) => {
             return ScanReport {
                 installations: vec![],
@@ -575,7 +618,10 @@ fn scan_epic(provider: &EpicProvider, games: &[SupportedGame]) -> ScanReport {
             };
         }
     };
-    let mut report = ScanReport::default();
+    let mut report = ScanReport {
+        installations: vec![],
+        issues,
+    };
     for manifest in manifests {
         if manifest.incomplete_install {
             continue;
@@ -656,11 +702,8 @@ fn detect_gog_installation(
         .canonicalize()
         .map_err(DetectionError::Io)?;
     if let Some(executable) = &entry.executable {
-        let executable = executable
-            .trim_matches('"')
-            .split(',')
-            .next()
-            .ok_or(DetectionError::MalformedManifest)?;
+        let executable =
+            parse_gog_executable(executable).ok_or(DetectionError::MalformedManifest)?;
         let executable_path = Path::new(executable);
         let resolved = if executable_path.is_absolute() {
             executable_path.canonicalize().map_err(DetectionError::Io)?
@@ -681,6 +724,18 @@ fn detect_gog_installation(
     )
 }
 
+fn parse_gog_executable(value: &str) -> Option<&str> {
+    let value = value.trim();
+    let path = value
+        .rsplit_once(',')
+        .filter(|(_, icon_index)| icon_index.trim().parse::<i32>().is_ok())
+        .map_or(value, |(path, _)| path)
+        .trim()
+        .trim_matches('"')
+        .trim();
+    (!path.is_empty()).then_some(path)
+}
+
 fn issue(store: GameStore, error: &DetectionError) -> DetectionIssue {
     DetectionIssue {
         store,
@@ -698,6 +753,7 @@ fn resolve_existing_path(root: &Path, relative: &str) -> Result<PathBuf, Detecti
         return Err(DetectionError::InvalidDefinition);
     }
 
+    reject_link_components(root, relative)?;
     let resolved = root
         .join(relative)
         .canonicalize()
@@ -710,8 +766,8 @@ fn resolve_existing_path(root: &Path, relative: &str) -> Result<PathBuf, Detecti
 
 fn signature_matches(root: &Path, signature: &VersionSignature) -> Result<bool, DetectionError> {
     for probe in &signature.files {
-        let path = resolve_existing_path(root, &probe.relative_path)?;
-        let metadata = fs::metadata(&path).map_err(DetectionError::Io)?;
+        let (_path, mut file) = open_verified_file(root, &probe.relative_path)?;
+        let metadata = file.metadata().map_err(DetectionError::Io)?;
         if !metadata.is_file() {
             return Ok(false);
         }
@@ -727,7 +783,7 @@ fn signature_matches(root: &Path, signature: &VersionSignature) -> Result<bool, 
             {
                 return Err(DetectionError::InvalidDefinition);
             }
-            if !hash_file(&path)?.eq_ignore_ascii_case(expected_hash) {
+            if !hash_file(&mut file)?.eq_ignore_ascii_case(expected_hash) {
                 return Ok(false);
             }
         }
@@ -735,8 +791,7 @@ fn signature_matches(root: &Path, signature: &VersionSignature) -> Result<bool, 
     Ok(true)
 }
 
-fn hash_file(path: &Path) -> Result<String, DetectionError> {
-    let mut file = File::open(path).map_err(DetectionError::Io)?;
+fn hash_file(file: &mut File) -> Result<String, DetectionError> {
     let mut buffer = vec![0_u8; 64 * 1024];
     let mut hasher = Sha256::new();
     loop {
@@ -749,11 +804,79 @@ fn hash_file(path: &Path) -> Result<String, DetectionError> {
     Ok(format!("{:x}", hasher.finalize()))
 }
 
+fn open_verified_file(root: &Path, relative: &str) -> Result<(PathBuf, File), DetectionError> {
+    let path = resolve_existing_path(root, relative)?;
+    let components = Path::new(relative)
+        .components()
+        .map(|component| match component {
+            Component::Normal(name) => Ok(name),
+            _ => Err(DetectionError::InvalidDefinition),
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    let (file_name, parents) = components
+        .split_last()
+        .ok_or(DetectionError::InvalidDefinition)?;
+    let mut directory =
+        Dir::open_ambient_dir(root, ambient_authority()).map_err(DetectionError::Io)?;
+    for parent in parents {
+        directory = directory
+            .open_dir_nofollow(parent)
+            .map_err(DetectionError::Io)?;
+    }
+    let mut options = CapabilityOpenOptions::new();
+    options.read(true).follow(FollowSymlinks::No);
+    let file = directory
+        .open_with(file_name, &options)
+        .map_err(DetectionError::Io)?;
+    if !file.metadata().map_err(DetectionError::Io)?.is_file() {
+        return Err(DetectionError::MissingExecutable);
+    }
+    Ok((path, file.into_std()))
+}
+
+fn open_path_without_links(path: &Path) -> Result<File, DetectionError> {
+    if path
+        .symlink_metadata()
+        .map_err(DetectionError::Io)?
+        .file_type()
+        .is_symlink()
+    {
+        return Err(DetectionError::InvalidDefinition);
+    }
+    OpenOptions::new()
+        .read(true)
+        .open(path)
+        .map_err(DetectionError::Io)
+}
+
+fn reject_link_components(root: &Path, relative: &Path) -> Result<(), DetectionError> {
+    let mut current = root.to_path_buf();
+    for component in relative.components() {
+        let Component::Normal(component) = component else {
+            return Err(DetectionError::InvalidDefinition);
+        };
+        current.push(component);
+        let metadata = current.symlink_metadata().map_err(DetectionError::Io)?;
+        if metadata.file_type().is_symlink() {
+            return Err(DetectionError::InvalidDefinition);
+        }
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use std::fs;
 
     use super::{FileProbe, GameStore, SupportedGame, VersionSignature, validate_manual_path};
+
+    #[test]
+    fn gog_display_icon_removes_the_icon_index_after_unquoting() {
+        assert_eq!(
+            super::parse_gog_executable(r#""C:\Games\Fixture\Game.exe",0"#),
+            Some(r"C:\Games\Fixture\Game.exe")
+        );
+    }
 
     #[test]
     fn manual_folder_is_accepted_only_when_executable_base_file_and_signature_match() {
@@ -788,6 +911,7 @@ mod tests {
                         ),
                     },
                 ],
+                accepted_build_ids: vec![],
             }],
         };
 
@@ -889,10 +1013,11 @@ mod tests {
                         sha256: None,
                     },
                 ],
+                accepted_build_ids: vec!["16021524".to_owned()],
             }],
         };
 
-        let report = SteamProvider::from_install_root(steam_root).scan(&[game]);
+        let report = SteamProvider::from_install_root(steam_root).scan(std::slice::from_ref(&game));
 
         assert!(report.issues.is_empty());
         assert_eq!(report.installations.len(), 1);
@@ -929,6 +1054,22 @@ mod tests {
             .to_string(),
         )
         .expect("write Epic manifest");
+        fs::write(manifests.join("malformed.item"), "{not-json")
+            .expect("write malformed Epic manifest");
+        fs::write(
+            manifests.join("incomplete.item"),
+            serde_json::json!({
+                "AppName": "OdiumFixture",
+                "CatalogItemId": "catalog-fixture",
+                "CatalogNamespace": "namespace-fixture",
+                "InstallLocation": install,
+                "LaunchExecutable": "Game.exe",
+                "AppVersionString": "1.8.4",
+                "bIsIncompleteInstall": true
+            })
+            .to_string(),
+        )
+        .expect("write incomplete Epic manifest");
         let game = SupportedGame {
             project_id: "fixture".to_owned(),
             display_name: "Fixture".to_owned(),
@@ -953,12 +1094,14 @@ mod tests {
                         sha256: None,
                     },
                 ],
+                accepted_build_ids: vec!["1.8.4".to_owned()],
             }],
         };
 
         let report = EpicProvider::from_manifest_directory(manifests).scan(&[game]);
 
-        assert!(report.issues.is_empty());
+        assert_eq!(report.issues.len(), 1);
+        assert_eq!(report.issues[0].support_code, "ODIUM-GAME-017");
         assert_eq!(report.installations.len(), 1);
         assert_eq!(report.installations[0].store, GameStore::Epic);
         assert_eq!(report.installations[0].build_id.as_deref(), Some("1.8.4"));
@@ -1000,6 +1143,7 @@ mod tests {
                         sha256: None,
                     },
                 ],
+                accepted_build_ids: vec![],
             }],
         };
 

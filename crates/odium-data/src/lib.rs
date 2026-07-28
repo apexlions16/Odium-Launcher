@@ -535,6 +535,26 @@ impl LocalStore {
         Ok(())
     }
 
+    /// Removes a manual installation that no longer passes verification.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`DataError`] when `SQLite` cannot update the manual snapshot.
+    pub fn remove_manual_game(&self, project_id: &str) -> Result<(), DataError> {
+        let transaction = self.connection.unchecked_transaction()?;
+        transaction.execute(
+            "DELETE FROM detected_games
+             WHERE project_id = ?1 AND store = 'manual'",
+            [project_id],
+        )?;
+        transaction.execute(
+            "DELETE FROM manual_game_paths WHERE project_id = ?1",
+            [project_id],
+        )?;
+        transaction.commit()?;
+        Ok(())
+    }
+
     /// Adds a durable in-app notification and returns its identifier.
     ///
     /// # Errors
@@ -1414,6 +1434,37 @@ mod tests {
         assert_eq!(
             store.list_detected_games().expect("list detected games"),
             vec![manual]
+        );
+    }
+
+    #[test]
+    fn invalidated_manual_game_is_removed_from_the_snapshot() {
+        let directory = tempfile::tempdir().expect("temporary directory");
+        let store = LocalStore::open(&directory.path().join("odium.db")).expect("open database");
+        let manual = DetectedGame {
+            project_id: "miside".to_owned(),
+            display_name: "MiSide".to_owned(),
+            store: GameStore::Manual,
+            store_game_id: "manual:miside".to_owned(),
+            install_path: PathBuf::from(r"D:\Games\MiSide"),
+            executable_path: PathBuf::from(r"D:\Games\MiSide\MiSideFull.exe"),
+            launch_target: LaunchTarget::Executable(PathBuf::from(
+                r"D:\Games\MiSide\MiSideFull.exe",
+            )),
+            build_id: None,
+            signature_id: "miside-steam-19029065".to_owned(),
+        };
+        store.save_manual_game(&manual).expect("save manual game");
+
+        store
+            .remove_manual_game("miside")
+            .expect("remove invalid manual game");
+
+        assert!(
+            store
+                .list_detected_games()
+                .expect("list detected games")
+                .is_empty()
         );
     }
 }

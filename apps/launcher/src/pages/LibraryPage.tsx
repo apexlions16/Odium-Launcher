@@ -6,7 +6,7 @@ import {
   SpinnerGapIcon,
 } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ProjectCard } from "../components/project/ProjectCard";
@@ -19,9 +19,19 @@ import {
   getDetectableGames,
   getDetectedGames,
   scanGames,
+  type DetectedGame,
 } from "../lib/native-data";
+import { usePreferencesStore } from "../store/preferences";
+import type { Project } from "../types/project";
 
 type Filter = "all" | "installed" | "update" | "not-found";
+
+const storeLabels: Record<DetectedGame["store"], Project["store"]> = {
+  steam: "Steam",
+  epic: "Epic Games",
+  gog: "GOG",
+  manual: "Manual",
+};
 
 export function LibraryPage() {
   const { t } = useTranslation();
@@ -29,6 +39,9 @@ export function LibraryPage() {
   const [query, setQuery] = useState("");
   const [listView, setListView] = useState(false);
   const [manualPickerOpen, setManualPickerOpen] = useState(false);
+  const autoScanStarted = useRef(false);
+  const autoScanGames = usePreferencesStore((state) => state.autoScanGames);
+  const preferencesHydrated = usePreferencesStore((state) => state.hydrated);
   const queryClient = useQueryClient();
   const detectedQuery = useQuery({
     queryKey: ["games", "detected"],
@@ -54,25 +67,57 @@ export function LibraryPage() {
       }
     },
   });
-  const detectedProjectIds = useMemo(
+  useEffect(() => {
+    if (preferencesHydrated && autoScanGames && !autoScanStarted.current) {
+      autoScanStarted.current = true;
+      scan.mutate();
+    }
+  }, [autoScanGames, preferencesHydrated, scan]);
+  const detectedByProject = useMemo(
     () =>
-      new Set(
-        (detectedQuery.data ?? []).map((installation) => installation.projectId),
+      new Map(
+        (detectedQuery.data ?? []).map((installation) => [
+          installation.projectId,
+          installation,
+        ]),
       ),
     [detectedQuery.data],
   );
+  const detectableProjectIds = useMemo(
+    () =>
+      new Set(
+        (detectableQuery.data ?? []).map((game) => game.projectId),
+      ),
+    [detectableQuery.data],
+  );
   const libraryProjects = useMemo(
     () =>
-      projects.map((project) =>
-        detectedProjectIds.has(project.id) && project.status === "not-found"
-          ? {
-              ...project,
-              status: "ready" as const,
-              statusLabel: t("library.verifiedInstallation"),
-            }
-          : project,
-      ),
-    [detectedProjectIds, t],
+      projects.map((project) => {
+        if (!detectableProjectIds.has(project.id)) {
+          return project;
+        }
+        const installation = detectedByProject.get(project.id);
+        if (!installation) {
+          return {
+            ...project,
+            status: "not-found" as const,
+            statusLabel: t("library.gameNotFound"),
+          };
+        }
+        return {
+          ...project,
+          status: "ready" as const,
+          statusLabel: t("library.verifiedInstallation"),
+          store: storeLabels[installation.store],
+          storeLabel:
+            installation.store === "manual"
+              ? t("library.manualStore")
+              : undefined,
+          supportedBuild:
+            installation.buildId ?? installation.signatureId,
+        };
+      }),
+    [detectableProjectIds, detectedByProject, t],
   );
 
   const filteredProjects = useMemo(

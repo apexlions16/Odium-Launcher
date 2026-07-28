@@ -109,6 +109,8 @@
     "scanning": "Scanning...",
     "detectedCount": "{{count}} verified game installation",
     "verifiedInstallation": "Game verified",
+    "gameNotFound": "Game not found",
+    "manualStore": "Manual",
     "manualFolder": "Find in Folder",
     "manualTitle": "Verify a game folder",
     "manualDescription": "Choose the game, then select its installation folder. The launcher will verify the executable, base files and a supported multi-file signature.",

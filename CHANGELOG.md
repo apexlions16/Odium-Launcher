@@ -21,3 +21,5 @@
 - Çoklu dosya imzalı manuel oyun klasörü doğrulaması ve native klasör seçici
 - Algılanan oyunlar, kurulumlar ve manuel yollar için SQLite migration 7–9
 - Gerçek Rust IPC verisiyle çalışan Kütüphane tarama ve hata durumları
+- MiSide build `19029065` için çoklu boyut/SHA-256 imzası, capability tabanlı
+  link/TOCTOU koruması, bozuk Epic kayıt izolasyonu ve manuel yol yeniden doğrulama

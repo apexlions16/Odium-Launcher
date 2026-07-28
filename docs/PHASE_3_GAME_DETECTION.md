@@ -27,11 +27,14 @@ Bir kurulumun geçerli sayılması için:
 3. Beklenen executable bulunmalıdır.
 4. Temel dosyalar bulunmalıdır.
 5. En az iki dosyadan oluşan desteklenen imzalardan biri eşleşmelidir.
-6. İmza tanımı boyut ve SHA-256 kanıtlarını isteğe bağlı olarak zorlayabilmelidir.
+6. İmza tanımı dosya boyutu, SHA-256 ve varsa mağaza build kimliğini doğrulamalıdır.
 
 Tek başına klasör adı, kullanıcı tarafından gönderilen yol veya mağaza manifesti
 yeterli kanıt değildir. VDF ve JSON manifestleri 4 MiB ile sınırlandırılır.
 VDF ayrıştırıcısı tekrar eden anahtarları ve 64 seviyeden derin yapıları reddeder.
+Oyun dosyaları capability tabanlı dizin handle'ları üzerinden, her ara dizin ve
+son dosya için link takibi kapalı şekilde açılır; boyut ve hash aynı açık handle
+üzerinden okunur.
 
 ## Sağlayıcı davranışları
 
@@ -46,7 +49,8 @@ Başlatma hedefi `steam://rungameid/{app_id}` biçimindedir.
 
 `%PROGRAMDATA%\Epic\EpicGamesLauncher\Data\Manifests` altındaki `.item` dosyaları
 okunur. `AppName`, `CatalogItemId` ve `CatalogNamespace` birlikte eşleşmeden
-kurulum kabul edilmez. Eksik kurulum işaretli kayıtlar atlanır.
+kurulum kabul edilmez. Eksik kurulum işaretli kayıtlar atlanır. Tek bir bozuk
+manifest güvenli bir issue üretir; diğer geçerli manifestlerin taranmasını kesmez.
 
 ### GOG
 
@@ -66,12 +70,20 @@ Faz 3 ile migration sürümü 9'a çıktı:
 Otomatik tarama tek transaction içinde snapshot'ı değiştirir ve manuel kayıtları
 korur. Tarama ayrıca kalıcı operasyon günlüğünde `DetectGame` işlemi olarak
 başlatılır ve tamamlandı/başarısız durumuna geçirilir.
+Otomatik kayıtlar listeleme anında snapshot payload'ından okunmaz; Steam/Epic/GOG
+sağlayıcıları güncel registry/manifest/build verisini yeniden tarar ve güvenilir
+dosya imzasıyla eşleştirir. Manuel yollar her okunmadan önce yeniden doğrulanır;
+doğrulamayı kaybeden manuel kayıt ayrıca snapshot'tan kaldırılır.
 
 ## Güncel yerleşik oyun tanımı
 
-İlk güvenilir yerleşik tanım MiSide Steam sürümüdür (`App ID 2527500`). Epic ve
-GOG sağlayıcıları aynı sözleşme üzerinden hazırdır; ek oyun kimlikleri Faz 4'te
-imzalı katalog tanımlarından beslenecektir.
+İlk güvenilir yerleşik tanım MiSide Steam sürümüdür (`App ID 2527500`, build
+`19029065`). Tanım `MiSideFull.exe` ve `globalgamemanagers` için sabit boyut ve
+SHA-256 değerlerini birlikte zorlar. Kütüphane tercihlerde otomatik tarama açıksa
+arka planda taranır; kartın mağaza/build/durum alanları algılanan kurulumdan
+türetilir ve desteklenen build kart ile detay ekranında gösterilir. Epic ve GOG
+sağlayıcıları aynı sözleşme üzerinden hazırdır; ek oyun
+kimlikleri Faz 4'te imzalı katalog tanımlarından beslenecektir.
 
 ## Bağımlılık kaynakları
 

@@ -3,7 +3,7 @@
 use odium_core::OperationKind;
 use odium_data::{Notification, OperationStatus, Preferences};
 use odium_game_detection::{
-    DetectedGame, ScanReport, builtin_supported_games, scan_system, validate_manual_path,
+    DetectedGame, GameStore, ScanReport, builtin_supported_games, scan_system, validate_manual_path,
 };
 use serde::Serialize;
 use tauri::{AppHandle, State};
@@ -100,11 +100,68 @@ pub fn get_detectable_games() -> Vec<DetectableGame> {
 }
 
 #[tauri::command]
-pub fn get_detected_games(state: State<'_, AppState>) -> Result<Vec<DetectedGame>, String> {
-    state
-        .store()?
+pub async fn get_detected_games(state: State<'_, AppState>) -> Result<Vec<DetectedGame>, String> {
+    let supported_games = builtin_supported_games();
+    let scan_games = supported_games.clone();
+    let Ok(live_report) =
+        tauri::async_runtime::spawn_blocking(move || scan_system(&scan_games)).await
+    else {
+        return Err("ODIUM-GAME-005".to_owned());
+    };
+    for issue in &live_report.issues {
+        tracing::warn!(
+            support_code = issue.support_code,
+            store = ?issue.store,
+            "live game revalidation skipped a store record"
+        );
+    }
+    let store = state.store()?;
+    let persisted = store
         .list_detected_games()
-        .map_err(|error| state.map_data_error(&error))
+        .map_err(|error| state.map_data_error(&error))?;
+    let mut verified = live_report.installations;
+    for installation in persisted
+        .into_iter()
+        .filter(|installation| installation.store == GameStore::Manual)
+    {
+        let Some(game) = supported_games
+            .iter()
+            .find(|game| game.project_id == installation.project_id)
+        else {
+            store
+                .remove_manual_game(&installation.project_id)
+                .map_err(|error| state.map_data_error(&error))?;
+            continue;
+        };
+        match validate_manual_path(game, &installation.install_path) {
+            Ok(fresh) => verified.push(fresh),
+            Err(error) => {
+                tracing::warn!(
+                    support_code = error.support_code(),
+                    project_id = installation.project_id,
+                    "persisted manual game installation no longer verifies"
+                );
+                store
+                    .remove_manual_game(&installation.project_id)
+                    .map_err(|data_error| state.map_data_error(&data_error))?;
+            }
+        }
+    }
+    verified.sort_by(|left, right| {
+        (
+            &left.project_id,
+            left.store,
+            &left.store_game_id,
+            &left.install_path,
+        )
+            .cmp(&(
+                &right.project_id,
+                right.store,
+                &right.store_game_id,
+                &right.install_path,
+            ))
+    });
+    Ok(verified)
 }
 
 #[tauri::command]

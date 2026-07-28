@@ -170,4 +170,3 @@ export const projects = z.array(projectSchema).parse(catalog) as Project[];
 export function getProject(projectId: string | undefined) {
   return projects.find((project) => project.id === projectId);
 }
-

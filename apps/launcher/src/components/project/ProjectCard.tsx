@@ -1,7 +1,7 @@
 import {
   ArrowRightIcon,
   GameControllerIcon,
-  HardDriveIcon,
+  ShieldCheckIcon,
 } from "@phosphor-icons/react";
 import { motion } from "motion/react";
 import { useTranslation } from "react-i18next";
@@ -38,7 +38,7 @@ export function ProjectCard({
           <span className="mt-1 flex items-center gap-2 text-xs text-text-secondary">
             <span>{project.localizationType}</span>
             <span aria-hidden>·</span>
-            <span>{project.store}</span>
+            <span>{project.storeLabel ?? project.store}</span>
           </span>
         </span>
         <StatusBadge label={project.statusLabel} status={project.status} />
@@ -96,11 +96,13 @@ export function ProjectCard({
           <div className="mt-4 flex items-center gap-4 border-t border-border-subtle pt-3 text-xs text-text-secondary">
             <span className="inline-flex items-center gap-1.5">
               <GameControllerIcon aria-hidden size={15} />
-              {project.store}
+              {project.storeLabel ?? project.store}
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <HardDriveIcon aria-hidden size={15} />
-              {project.downloadSize}
+              <ShieldCheckIcon aria-hidden size={15} />
+              <span className="truncate" title={project.supportedBuild}>
+                {project.supportedBuild}
+              </span>
             </span>
           </div>
         </div>

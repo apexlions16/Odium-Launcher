@@ -109,6 +109,8 @@
     "scanning": "Taranıyor...",
     "detectedCount": "{{count}} doğrulanmış oyun kurulumu",
     "verifiedInstallation": "Oyun doğrulandı",
+    "gameNotFound": "Oyun bulunamadı",
+    "manualStore": "Elle eklendi",
     "manualFolder": "Klasörden Bul",
     "manualTitle": "Oyunu klasörden doğrula",
     "manualDescription": "Oyunu seçtikten sonra kurulum klasörünü göster. Launcher executable, temel dosyalar ve desteklenen çoklu dosya imzasını doğrulayacak.",

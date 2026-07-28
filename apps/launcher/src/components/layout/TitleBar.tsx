@@ -1,7 +1,6 @@
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
-  BellIcon,
   DownloadSimpleIcon,
   MinusIcon,
   SquareIcon,
@@ -11,6 +10,7 @@ import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router";
 
 import { runWindowAction } from "../../lib/window-controls";
+import { NotificationCenter } from "../notifications/NotificationCenter";
 
 function WindowButton({
   label,
@@ -97,17 +97,7 @@ export function TitleBar() {
           >
             <DownloadSimpleIcon aria-hidden size={19} />
           </Link>
-          <button
-            aria-label={t("common.notifications")}
-            className="relative grid size-9 place-items-center rounded-[var(--radius-sm)] text-text-secondary transition hover:bg-surface-control hover:text-text-primary"
-            type="button"
-          >
-            <BellIcon aria-hidden size={19} />
-            <span
-              aria-label={t("common.unreadNotifications")}
-              className="absolute top-2 right-2 size-1.5 rounded-full bg-warning"
-            />
-          </button>
+          <NotificationCenter />
         </div>
       </div>
 

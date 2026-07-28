@@ -4,10 +4,11 @@ Odium Launcher, Odium Studio'nun Türkçe dublaj ve yerelleştirme projelerini
 oyunculara güvenli, güncellenebilir ve geri alınabilir biçimde ulaştırmak için
 geliştirilen Windows öncelikli masaüstü uygulamasıdır.
 
-Bu depo Faz 0 teknik tasarımını ve Faz 1 çalışan arayüz temelini içerir. Mod
-indirme ve kurulum eylemleri bu fazda bilinçli olarak gerçek oyun dosyalarına
-dokunmaz; sonraki fazlarda imzalı manifest, bütünlük doğrulama, staging, yedek
-ve rollback sınırları tamamlandıktan sonra etkinleştirilecektir.
+Bu depo Faz 0 teknik tasarımını, Faz 1 çalışan arayüz temelini ve Faz 2 yerel
+veri/uygulama yaşam döngüsünü içerir. Mod indirme ve kurulum eylemleri bilinçli
+olarak gerçek oyun dosyalarına dokunmaz; sonraki fazlarda imzalı manifest,
+bütünlük doğrulama, staging, yedek ve rollback sınırları tamamlandıktan sonra
+etkinleştirilecektir.
 
 ## Gereksinimler
 
@@ -51,6 +52,7 @@ npm run check:rust
 - [Geliştirme planı](docs/ROADMAP.md)
 - [Gereksinim izlenebilirliği](docs/REQUIREMENTS.md)
 - [Faz 1 bağımlılıkları](docs/PHASE_1_DEPENDENCIES.md)
+- [Faz 2 yerel veri ve yaşam döngüsü](docs/PHASE_2_LOCAL_STATE.md)
 - [Test ve görsel doğrulama](docs/TESTING.md)
 - [Yerelleştirme politikası](docs/LOCALIZATION.md)
 - [Marka incelemesi](docs/BRAND_AUDIT.md)

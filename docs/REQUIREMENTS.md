@@ -39,13 +39,13 @@ dönüştürür. Faz numaraları `ROADMAP.md` ile aynıdır.
 
 ## Veri ve operasyon
 
-| Kimlik | Gereksinim | Faz |
-| --- | --- | --- |
-| D-01 | SQLite migration'ları ve kalıcı işlem durumu | 2 |
-| D-02 | Önbellek, log ve bildirim altyapısı | 2 |
-| D-03 | İndirme ve kurulum işlemlerinde iptal/yeniden başlatma | 5–6 |
-| D-04 | Yapılandırılmış hata kodları ve destek paketi | 2 ve 10 |
-| D-05 | Paket ve marka varlığı köken kaydı | 1 |
+| Kimlik | Gereksinim | Faz | Durum |
+| --- | --- | --- | --- |
+| D-01 | SQLite migration'ları ve kalıcı işlem durumu | 2 | Tamamlandı |
+| D-02 | Önbellek, log ve bildirim altyapısı | 2 | Tamamlandı |
+| D-03 | İndirme ve kurulum işlemlerinde iptal/yeniden başlatma | 5–6 | Planlandı |
+| D-04 | Yapılandırılmış hata kodları ve destek paketi | 2 ve 10 | Kodlar hazır; paket Faz 10 |
+| D-05 | Paket ve marka varlığı köken kaydı | 1 | Tamamlandı |
 
 ## Teslim kısıtları
 

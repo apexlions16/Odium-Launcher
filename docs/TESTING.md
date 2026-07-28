@@ -16,6 +16,10 @@ cargo clippy --workspace --all-targets -- -D warnings
 npm run tauri -- build --debug --no-bundle
 ```
 
+Faz 2 masaüstü smoke testi ayrıca ikinci uygulama sürecinin tek örnek eklentisi
+tarafından kapatıldığını, birincil sürecin zarif kapandığını ve gerçek uygulama
+veri alanında SQLite ile JSONL log dosyalarının oluştuğunu doğrular.
+
 ## Duyarlı görünüm matrisi
 
 | Görünüm | Beklenti | 28 Temmuz 2026 sonucu |
@@ -40,6 +44,10 @@ Görsel kanıtlar aynı klasörde `odium-home-1024.png`,
 6. Yükleme eylemlerinin Faz 1'de devre dışı kaldığını doğrulayın.
 7. Discord veya mağaza bağlantısının yalnızca izinli `https` adreslerinde
    açıldığını doğrulayın.
+8. Bir ayarı değiştirip uygulamayı kapatın; tekrar açıldığında değerin ve pencere
+   konumunun geri geldiğini doğrulayın.
+9. Bildirim panelinin okunmamış kayıtları gösterdiğini ve tıklanan kaydı kalıcı
+   olarak okundu işaretlediğini doğrulayın.
 
 Gerçek indirme/kurulum, bozuk ağ ve rollback senaryoları ilgili motorların
 geldiği Faz 5–7 test planlarına eklenir.

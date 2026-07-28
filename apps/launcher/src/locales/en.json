@@ -23,11 +23,17 @@
     "mainNavigation": "Main navigation",
     "navigationHistory": "Page history",
     "notifications": "Notifications",
-    "unreadNotifications": "2 unread notifications",
     "official": "Official",
     "accountNotRequired": "No account required",
     "viewProject": "View {{title}} project",
     "projectCover": "{{title}} cover image"
+  },
+  "notificationCenter": {
+    "description": "Recent launcher and project activity.",
+    "unreadCount": "{{count}} unread notifications",
+    "empty": "You have no unread notifications.",
+    "error": "Notifications cannot be loaded right now.",
+    "markRead": "Mark as read"
   },
   "nav": {
     "home": "Home",
@@ -173,7 +179,8 @@
     "language": "Language",
     "turkish": "Türkçe",
     "english": "English",
-    "englishAvailability": "The English interface will be enabled after localized catalog content reaches parity."
+    "englishAvailability": "The English interface will be enabled after localized catalog content reaches parity.",
+    "persistenceError": "Settings could not be saved to the local database. Support code: {{code}}"
   },
   "project": {
     "overview": "Overview",

@@ -4,6 +4,7 @@
 
 - `apps/launcher`: Tauri masaüstü kabuğu ve React istemcisi
 - `crates/odium-core`: ortak alan tipleri ve hata sözlüğü
+- `crates/odium-data`: SQLite migration'ları ve yerel durum deposu
 - `crates/odium-manifest`: şema ve imza doğrulama sınırı
 - `crates/odium-security`: yol, URL ve güvenlik politikaları
 - `crates/odium-downloader`: kesintiye dayanıklı indirme motoru, Faz 5
@@ -70,6 +71,11 @@ entegrasyonunu çağırır. Bu karar JavaScript doğrulamasına güvenmez.
 SQLite migration'ları, işlem durumu ve kurtarma noktalarının tek gerçek
 kaynağıdır. Dosya sistemi değişikliği ile veritabanı kaydı aynı işlem kimliği
 üzerinden bağlanır; yarım işlemler açılışta uzlaştırılır.
+
+Faz 2'de frontend ayarları doğrudan tarayıcı depolamasına yazılmaz. Zod ile
+doğrulanan tipli IPC sözleşmesi `odium-data` içindeki `Preferences` belgesine
+ulaşır. Pencere durumu, cache, bildirim ve operasyon kayıtları ayrı SQLite
+tablolarında tutulur.
 
 ## Temel arayüzler
 

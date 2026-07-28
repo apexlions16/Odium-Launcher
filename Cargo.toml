@@ -3,6 +3,8 @@ resolver = "2"
 members = [
   "apps/launcher/src-tauri",
   "crates/odium-core",
+  "crates/odium-data",
+  "crates/odium-logging",
   "crates/odium-manifest",
   "crates/odium-security"
 ]
@@ -19,4 +21,3 @@ unsafe_code = "forbid"
 [workspace.lints.clippy]
 all = "warn"
 pedantic = "warn"
-

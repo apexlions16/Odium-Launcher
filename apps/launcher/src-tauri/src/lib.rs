@@ -1,22 +1,8 @@
-use serde::Serialize;
+mod commands;
+mod lifecycle;
+mod state;
+
 use tauri_plugin_opener::OpenerExt;
-
-#[derive(Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
-struct AppHealth {
-    app_name: &'static str,
-    version: &'static str,
-    security_boundary: &'static str,
-}
-
-#[tauri::command]
-fn health_check() -> AppHealth {
-    AppHealth {
-        app_name: "Odium Launcher",
-        version: env!("CARGO_PKG_VERSION"),
-        security_boundary: "rust-backend",
-    }
-}
 
 #[tauri::command]
 #[allow(clippy::needless_pass_by_value)] // Tauri injects AppHandle command arguments by value.
@@ -38,10 +24,23 @@ fn open_trusted_external_url(app: tauri::AppHandle, url: String) -> Result<(), &
 /// or its event loop cannot be started.
 pub fn run() -> Result<(), tauri::Error> {
     tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _, _| {
+            lifecycle::show_main_window(app);
+        }))
         .plugin(tauri_plugin_opener::init())
+        .setup(lifecycle::setup)
+        .on_window_event(|window, event| {
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                lifecycle::handle_close_requested(window, api);
+            }
+        })
         .invoke_handler(tauri::generate_handler![
-            health_check,
-            open_trusted_external_url
+            commands::health_check,
+            commands::get_preferences,
+            commands::save_preferences,
+            commands::get_unread_notifications,
+            commands::mark_notification_read,
+            open_trusted_external_url,
         ])
         .run(tauri::generate_context!())
 }

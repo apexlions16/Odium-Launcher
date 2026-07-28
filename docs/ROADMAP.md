@@ -17,6 +17,11 @@ uygulama açılır, bütün ana rotalar gezilir, 1366×768'de taşmaz.
 SQLite migration'ları, ayarlar, pencere durumu, cache, yapısal log, bildirim,
 çökme sonrası uzlaştırma. Çıkış ölçütü: yeniden açılışta durum korunur.
 
+**Tamamlandı — 28 Temmuz 2026.** Beş migration, Rust tarafından doğrulanan
+tercihler, pencere geri yükleme, çevrimdışı cache kaydı, kalıcı bildirimler,
+yarım işlem uzlaştırması, günlük maskelenmiş JSONL log, tek örnek ve sistem
+tepsisi yaşam döngüsü teslim edildi.
+
 ## Faz 3: Oyun algılama
 
 `GameStoreProvider`, Steam, Epic, GOG ve doğrulanmış manuel yol. Çıkış ölçütü:
@@ -63,4 +68,3 @@ bellek, hash ve kurulum performans raporu.
 
 Windows 10/11 matrisi, DPI ve düşük çözünürlük, kesintili ağ, disk dolması,
 Defender, NSIS installer ve imzalı CI/CD artifact'ı.
-

@@ -23,11 +23,17 @@
     "mainNavigation": "Ana navigasyon",
     "navigationHistory": "Sayfa geçmişi",
     "notifications": "Bildirimler",
-    "unreadNotifications": "2 okunmamış bildirim",
     "official": "Resmî",
     "accountNotRequired": "Hesap gerektirmez",
     "viewProject": "{{title}} projesini incele",
     "projectCover": "{{title}} kapak görseli"
+  },
+  "notificationCenter": {
+    "description": "Launcher ve proje işlemlerinden son durumlar.",
+    "unreadCount": "{{count}} okunmamış bildirim",
+    "empty": "Okunmamış bildirimin yok.",
+    "error": "Bildirimler şu anda yüklenemiyor.",
+    "markRead": "Okundu olarak işaretle"
   },
   "nav": {
     "home": "Ana Sayfa",
@@ -173,7 +179,8 @@
     "language": "Dil",
     "turkish": "Türkçe",
     "english": "English",
-    "englishAvailability": "İngilizce arayüz, katalog içerik eşliği tamamlandıktan sonra açılacak."
+    "englishAvailability": "İngilizce arayüz, katalog içerik eşliği tamamlandıktan sonra açılacak.",
+    "persistenceError": "Ayarlar yerel veritabanına kaydedilemedi. Destek kodu: {{code}}"
   },
   "project": {
     "overview": "Genel Bakış",

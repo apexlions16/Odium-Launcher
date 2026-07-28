@@ -1,21 +1,16 @@
 import { create } from "zustand";
-import { createJSONStorage, persist } from "zustand/middleware";
 
-export type CloseBehavior = "quit" | "tray" | "tray-while-downloading";
+import {
+  defaultPreferences,
+  getPreferences,
+  savePreferences,
+  type Preferences,
+} from "../lib/native-data";
 
-interface PreferencesState {
-  sidebarCollapsed: boolean;
-  reducedMotion: boolean;
-  compactMode: boolean;
-  backgroundEffects: boolean;
-  autoScanGames: boolean;
-  autoResumeDownloads: boolean;
-  launchAtStartup: boolean;
-  betaChannel: boolean;
-  anonymousCrashReports: boolean;
-  closeBehavior: CloseBehavior;
-  downloadLimitMbps: number;
-  concurrentDownloads: number;
+interface PreferencesState extends Preferences {
+  hydrated: boolean;
+  persistenceError: string | null;
+  hydrate: () => Promise<void>;
   setSidebarCollapsed: (value: boolean) => void;
   setPreference: <Key extends PreferenceValueKey>(
     key: Key,
@@ -24,50 +19,61 @@ interface PreferencesState {
 }
 
 type PreferenceValueKey = {
-  [Key in keyof PreferencesState]: PreferencesState[Key] extends
-    | boolean
-    | number
-    | string
+  [Key in keyof Preferences]: Preferences[Key] extends boolean | number | string
     ? Key
     : never;
-}[keyof PreferencesState];
+}[keyof Preferences];
 
-export const usePreferencesStore = create<PreferencesState>()(
-  persist(
-    (set) => ({
-      sidebarCollapsed: false,
-      reducedMotion: false,
-      compactMode: false,
-      backgroundEffects: true,
-      autoScanGames: true,
-      autoResumeDownloads: true,
-      launchAtStartup: false,
-      betaChannel: false,
-      anonymousCrashReports: false,
-      closeBehavior: "tray-while-downloading",
-      downloadLimitMbps: 0,
-      concurrentDownloads: 2,
-      setSidebarCollapsed: (sidebarCollapsed) => set({ sidebarCollapsed }),
-      setPreference: (key, value) => set({ [key]: value }),
-    }),
-    {
-      name: "odium-launcher-preferences-v1",
-      storage: createJSONStorage(() => localStorage),
-      partialize: (state) => ({
-        sidebarCollapsed: state.sidebarCollapsed,
-        reducedMotion: state.reducedMotion,
-        compactMode: state.compactMode,
-        backgroundEffects: state.backgroundEffects,
-        autoScanGames: state.autoScanGames,
-        autoResumeDownloads: state.autoResumeDownloads,
-        launchAtStartup: state.launchAtStartup,
-        betaChannel: state.betaChannel,
-        anonymousCrashReports: state.anonymousCrashReports,
-        closeBehavior: state.closeBehavior,
-        downloadLimitMbps: state.downloadLimitMbps,
-        concurrentDownloads: state.concurrentDownloads,
-      }),
+let writeQueue = Promise.resolve();
+
+function selectPreferences(state: PreferencesState): Preferences {
+  return {
+    sidebarCollapsed: state.sidebarCollapsed,
+    reducedMotion: state.reducedMotion,
+    compactMode: state.compactMode,
+    backgroundEffects: state.backgroundEffects,
+    autoScanGames: state.autoScanGames,
+    autoResumeDownloads: state.autoResumeDownloads,
+    launchAtStartup: state.launchAtStartup,
+    betaChannel: state.betaChannel,
+    anonymousCrashReports: state.anonymousCrashReports,
+    closeBehavior: state.closeBehavior,
+    downloadLimitMbps: state.downloadLimitMbps,
+    concurrentDownloads: state.concurrentDownloads,
+  };
+}
+
+export const usePreferencesStore = create<PreferencesState>((set, get) => {
+  const queueSave = () => {
+    const snapshot = selectPreferences(get());
+    writeQueue = writeQueue
+      .then(() => savePreferences(snapshot))
+      .then(() => set({ persistenceError: null }))
+      .catch(() => set({ persistenceError: "ODIUM-DATA-012" }));
+  };
+
+  return {
+    ...defaultPreferences,
+    hydrated: false,
+    persistenceError: null,
+    hydrate: async () => {
+      if (get().hydrated) {
+        return;
+      }
+      try {
+        const preferences = await getPreferences();
+        set({ ...preferences, hydrated: true, persistenceError: null });
+      } catch {
+        set({ hydrated: true, persistenceError: "ODIUM-DATA-012" });
+      }
     },
-  ),
-);
-
+    setSidebarCollapsed: (sidebarCollapsed) => {
+      set({ sidebarCollapsed });
+      queueSave();
+    },
+    setPreference: (key, value) => {
+      set({ [key]: value } as Partial<PreferencesState>);
+      queueSave();
+    },
+  };
+});

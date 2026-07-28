@@ -75,6 +75,16 @@ export function SettingsPage() {
         description={t("settings.description")}
         title={t("settings.title")}
       />
+      {preferences.persistenceError ? (
+        <div
+          className="mt-5 rounded-[var(--radius-md)] border border-error/20 bg-error/8 px-4 py-3 text-sm text-error"
+          role="status"
+        >
+          {t("settings.persistenceError", {
+            code: preferences.persistenceError,
+          })}
+        </div>
+      ) : null}
       <div className="mt-6 grid gap-6 lg:grid-cols-[210px_minmax(0,1fr)]">
         <nav aria-label={t("settings.categoriesAria")} className="space-y-1">
           {sections.map(({ id, icon: Icon, label }) => (

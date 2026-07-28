@@ -77,6 +77,11 @@ doğrulanan tipli IPC sözleşmesi `odium-data` içindeki `Preferences` belgesin
 ulaşır. Pencere durumu, cache, bildirim ve operasyon kayıtları ayrı SQLite
 tablolarında tutulur.
 
+Faz 3'te mağaza discovery ayrıntıları `odium-game-detection` içinde kalır.
+`GameStoreProvider` yalnızca doğrulanmış `DetectedGame` kayıtları üretir.
+Frontend registry veya keyfi oyun yolu okuyamaz. Otomatik snapshot ile manuel
+yollar `odium-data` tarafından ayrı yaşam döngüleriyle saklanır.
+
 ## Temel arayüzler
 
 `GameStoreProvider` mağaza keşfi ve başlatma bilgisini tek sözleşmede toplar.

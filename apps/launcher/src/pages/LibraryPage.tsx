@@ -1,9 +1,11 @@
 import {
+  FolderOpenIcon,
   ListBulletsIcon,
   MagnifyingGlassIcon,
   SquaresFourIcon,
   SpinnerGapIcon,
 } from "@phosphor-icons/react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -12,6 +14,12 @@ import { ActionButton } from "../components/ui/ActionButton";
 import { PageHeader } from "../components/ui/PageHeader";
 import { projects } from "../data/projects";
 import { cn } from "../lib/cn";
+import {
+  addManualGame,
+  getDetectableGames,
+  getDetectedGames,
+  scanGames,
+} from "../lib/native-data";
 
 type Filter = "all" | "installed" | "update" | "not-found";
 
@@ -20,11 +28,56 @@ export function LibraryPage() {
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
   const [listView, setListView] = useState(false);
-  const [scanning, setScanning] = useState(false);
+  const [manualPickerOpen, setManualPickerOpen] = useState(false);
+  const queryClient = useQueryClient();
+  const detectedQuery = useQuery({
+    queryKey: ["games", "detected"],
+    queryFn: getDetectedGames,
+  });
+  const detectableQuery = useQuery({
+    queryKey: ["games", "detectable"],
+    queryFn: getDetectableGames,
+  });
+  const scan = useMutation({
+    mutationFn: scanGames,
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ["games", "detected"] }),
+  });
+  const addManual = useMutation({
+    mutationFn: addManualGame,
+    onSuccess: (detected) => {
+      if (detected) {
+        setManualPickerOpen(false);
+        void queryClient.invalidateQueries({
+          queryKey: ["games", "detected"],
+        });
+      }
+    },
+  });
+  const detectedProjectIds = useMemo(
+    () =>
+      new Set(
+        (detectedQuery.data ?? []).map((installation) => installation.projectId),
+      ),
+    [detectedQuery.data],
+  );
+  const libraryProjects = useMemo(
+    () =>
+      projects.map((project) =>
+        detectedProjectIds.has(project.id) && project.status === "not-found"
+          ? {
+              ...project,
+              status: "ready" as const,
+              statusLabel: t("library.verifiedInstallation"),
+            }
+          : project,
+      ),
+    [detectedProjectIds, t],
+  );
 
   const filteredProjects = useMemo(
     () =>
-      projects.filter((project) => {
+      libraryProjects.filter((project) => {
         const matchesFilter =
           filter === "all" ||
           (filter === "installed" && project.status === "installed") ||
@@ -35,13 +88,8 @@ export function LibraryPage() {
           project.title.toLocaleLowerCase("tr").includes(normalizedQuery);
         return matchesFilter && matchesQuery;
       }),
-    [filter, query],
+    [filter, libraryProjects, query],
   );
-
-  function simulateScan() {
-    setScanning(true);
-    window.setTimeout(() => setScanning(false), 900);
-  }
 
   const filters = [
     { id: "all", label: t("library.filterAll") },
@@ -54,14 +102,27 @@ export function LibraryPage() {
     <div className="mx-auto w-full max-w-[1500px] p-6 lg:p-8">
       <PageHeader
         actions={
-          <ActionButton onClick={simulateScan} variant="secondary">
-            <SpinnerGapIcon
-              aria-hidden
-              className={scanning ? "animate-spin" : ""}
-              size={18}
-            />
-            {t("library.scan")}
-          </ActionButton>
+          <>
+            <ActionButton
+              onClick={() => setManualPickerOpen(true)}
+              variant="quiet"
+            >
+              <FolderOpenIcon aria-hidden size={18} />
+              {t("library.manualFolder")}
+            </ActionButton>
+            <ActionButton
+              disabled={scan.isPending}
+              onClick={() => scan.mutate()}
+              variant="secondary"
+            >
+              <SpinnerGapIcon
+                aria-hidden
+                className={scan.isPending ? "animate-spin" : ""}
+                size={18}
+              />
+              {t("library.scan")}
+            </ActionButton>
+          </>
         }
         description={t("library.description")}
         title={t("library.title")}
@@ -137,10 +198,33 @@ export function LibraryPage() {
       </div>
 
       <div className="mt-5 flex items-center gap-2 text-xs text-text-secondary">
-        <span>{t("library.detected")}</span>
+        <span>
+          {t("library.detectedCount", {
+            count: detectedQuery.data?.length ?? 0,
+          })}
+        </span>
         <span aria-hidden>·</span>
-        <span>{scanning ? t("library.scanning") : t("library.lastScan")}</span>
+        <span>
+          {scan.isPending ? t("library.scanning") : t("library.lastScan")}
+        </span>
       </div>
+
+      {scan.isError || detectedQuery.isError ? (
+        <div
+          className="mt-4 rounded-[var(--radius-md)] border border-error/30 bg-error/8 px-4 py-3 text-sm text-error"
+          role="alert"
+        >
+          {t("library.scanError", { code: "ODIUM-GAME-005" })}
+        </div>
+      ) : null}
+      {scan.data && scan.data.issues.length > 0 ? (
+        <div
+          className="mt-4 rounded-[var(--radius-md)] border border-warning/30 bg-warning/8 px-4 py-3 text-sm text-warning"
+          role="status"
+        >
+          {t("library.scanIssues", { count: scan.data.issues.length })}
+        </div>
+      ) : null}
 
       <div
         className={cn(
@@ -154,6 +238,55 @@ export function LibraryPage() {
           <ProjectCard compact={listView} key={project.id} project={project} />
         ))}
       </div>
+
+      {manualPickerOpen ? (
+        <div
+          aria-labelledby="manual-game-title"
+          aria-modal="true"
+          className="fixed inset-0 z-50 grid place-items-center bg-background-primary/80 p-4 backdrop-blur-sm"
+          role="dialog"
+        >
+          <section className="w-full max-w-md rounded-[var(--radius-xl)] border border-border-subtle bg-background-secondary p-5 shadow-2xl">
+            <h2
+              className="font-display text-xl font-semibold"
+              id="manual-game-title"
+            >
+              {t("library.manualTitle")}
+            </h2>
+            <p className="mt-2 text-sm leading-6 text-text-secondary">
+              {t("library.manualDescription")}
+            </p>
+            <div className="mt-5 grid gap-2">
+              {(detectableQuery.data ?? []).map((game) => (
+                <button
+                  className="flex items-center justify-between rounded-[var(--radius-md)] border border-border-subtle bg-surface-subtle px-4 py-3 text-left text-sm font-medium transition hover:bg-surface-control"
+                  disabled={addManual.isPending}
+                  key={game.projectId}
+                  onClick={() => addManual.mutate(game.projectId)}
+                  type="button"
+                >
+                  <span>{game.displayName}</span>
+                  <FolderOpenIcon aria-hidden size={18} />
+                </button>
+              ))}
+            </div>
+            {addManual.isError ? (
+              <p className="mt-4 text-sm text-error" role="alert">
+                {t("library.manualError", { code: "ODIUM-GAME-005" })}
+              </p>
+            ) : null}
+            <div className="mt-5 flex justify-end">
+              <ActionButton
+                disabled={addManual.isPending}
+                onClick={() => setManualPickerOpen(false)}
+                variant="quiet"
+              >
+                {t("common.close")}
+              </ActionButton>
+            </div>
+          </section>
+        </div>
+      ) : null}
     </div>
   );
 }

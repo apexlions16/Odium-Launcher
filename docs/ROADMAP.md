@@ -29,6 +29,12 @@ edildi.
 `GameStoreProvider`, Steam, Epic, GOG ve doğrulanmış manuel yol. Çıkış ölçütü:
 yanlış klasör reddedilir, yasal kurulumlar güvenilir sinyallerle bulunur.
 
+**Tamamlandı — 28 Temmuz 2026.** Windows registry ve mağaza manifest keşfi,
+güvenli VDF/JSON ayrıştırma, çoklu dosya imzası, native manuel klasör seçici,
+üç SQLite migration ve gerçek Kütüphane tarama akışı teslim edildi. Yerleşik
+MiSide Steam tanımı çalışır; yeni mağaza kimlikleri Faz 4'te imzalı katalogdan
+gelecektir.
+
 ## Faz 4: Katalog ve manifest güveni
 
 ETag cache, JSON Schema ve Zod sınırı, Ed25519 doğrulama, anahtar rotasyonu,

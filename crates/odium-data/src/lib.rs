@@ -3,11 +3,12 @@ use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use odium_core::OperationKind;
+use odium_game_detection::DetectedGame;
 use rusqlite::{Connection, ErrorCode, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
-const SCHEMA_VERSION: i64 = 6;
+const SCHEMA_VERSION: i64 = 9;
 
 #[derive(Debug, Error)]
 pub enum DataError {
@@ -29,6 +30,8 @@ pub enum DataError {
     InvalidOperationStatus(String),
     #[error("operation is no longer running")]
     InvalidOperationTransition,
+    #[error("detected game record is invalid")]
+    InvalidDetectedGame,
     #[error("tercih değeri geçersiz: {0}")]
     InvalidPreferences(&'static str),
 }
@@ -453,6 +456,85 @@ impl LocalStore {
             .map_err(DataError::from)
     }
 
+    /// Atomically replaces the automatic store-detection snapshot.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`DataError`] for invalid manual records or failed `SQLite` writes.
+    pub fn replace_detected_games(&self, games: &[DetectedGame]) -> Result<(), DataError> {
+        if games
+            .iter()
+            .any(|game| game.store == odium_game_detection::GameStore::Manual)
+        {
+            return Err(DataError::InvalidDetectedGame);
+        }
+        let transaction = self.connection.unchecked_transaction()?;
+        transaction.execute("DELETE FROM detected_games WHERE store <> 'manual'", [])?;
+        for game in games {
+            insert_detected_game(&transaction, game)?;
+        }
+        transaction.commit()?;
+        Ok(())
+    }
+
+    /// Loads every verified automatic and manual game installation.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`DataError`] when a persisted record cannot be read or decoded.
+    pub fn list_detected_games(&self) -> Result<Vec<DetectedGame>, DataError> {
+        let mut statement = self.connection.prepare(
+            "SELECT game_installations.payload
+             FROM game_installations
+             INNER JOIN detected_games
+                ON detected_games.id = game_installations.detected_game_id
+             ORDER BY detected_games.project_id, detected_games.store,
+                      detected_games.store_game_id, game_installations.install_path",
+        )?;
+        let rows = statement.query_map([], |row| row.get::<_, String>(0))?;
+        rows.map(|row| {
+            let payload = row?;
+            serde_json::from_str(&payload).map_err(DataError::from)
+        })
+        .collect()
+    }
+
+    /// Saves a manually selected installation after backend verification.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`DataError`] for non-manual records, failed integrity checks,
+    /// or failed `SQLite` writes.
+    pub fn save_manual_game(&self, game: &DetectedGame) -> Result<(), DataError> {
+        if game.store != odium_game_detection::GameStore::Manual {
+            return Err(DataError::InvalidDetectedGame);
+        }
+        verify_integrity(&self.connection)?;
+        let transaction = self.connection.unchecked_transaction()?;
+        transaction.execute(
+            "DELETE FROM detected_games
+             WHERE project_id = ?1 AND store = 'manual'",
+            [&game.project_id],
+        )?;
+        insert_detected_game(&transaction, game)?;
+        transaction.execute(
+            "INSERT INTO manual_game_paths
+                (project_id, install_path, signature_id, verified_at)
+             VALUES (?1, ?2, ?3, unixepoch())
+             ON CONFLICT(project_id) DO UPDATE SET
+                install_path = excluded.install_path,
+                signature_id = excluded.signature_id,
+                verified_at = excluded.verified_at",
+            params![
+                game.project_id,
+                game.install_path.to_string_lossy(),
+                game.signature_id
+            ],
+        )?;
+        transaction.commit()?;
+        Ok(())
+    }
+
     /// Adds a durable in-app notification and returns its identifier.
     ///
     /// # Errors
@@ -778,6 +860,44 @@ fn quarantine_database(path: &Path) -> Result<PathBuf, DataError> {
     Ok(quarantined)
 }
 
+fn insert_detected_game(connection: &Connection, game: &DetectedGame) -> Result<(), DataError> {
+    connection.execute(
+        "INSERT INTO detected_games
+            (project_id, display_name, store, store_game_id, last_seen_at)
+         VALUES (?1, ?2, ?3, ?4, unixepoch())
+         ON CONFLICT(project_id, store, store_game_id) DO UPDATE SET
+            display_name = excluded.display_name,
+            last_seen_at = excluded.last_seen_at",
+        params![
+            game.project_id,
+            game.display_name,
+            game.store.as_str(),
+            game.store_game_id
+        ],
+    )?;
+    let detected_game_id = connection.query_row(
+        "SELECT id FROM detected_games
+         WHERE project_id = ?1 AND store = ?2 AND store_game_id = ?3",
+        params![game.project_id, game.store.as_str(), game.store_game_id],
+        |row| row.get::<_, i64>(0),
+    )?;
+    let payload = serde_json::to_string(game)?;
+    connection.execute(
+        "INSERT INTO game_installations
+            (detected_game_id, install_path, payload, verified_at)
+         VALUES (?1, ?2, ?3, unixepoch())
+         ON CONFLICT(detected_game_id, install_path) DO UPDATE SET
+            payload = excluded.payload,
+            verified_at = excluded.verified_at",
+        params![
+            detected_game_id,
+            game.install_path.to_string_lossy(),
+            payload
+        ],
+    )?;
+    Ok(())
+}
+
 fn migrate(connection: &Connection) -> Result<(), rusqlite::Error> {
     let current_version =
         connection.query_row("PRAGMA user_version", [], |row| row.get::<_, i64>(0))?;
@@ -872,7 +992,67 @@ fn migrate(connection: &Connection) -> Result<(), rusqlite::Error> {
         migrate_notification_metadata(connection)?;
     }
 
-    debug_assert_eq!(SCHEMA_VERSION, 6);
+    if current_version < 9 {
+        migrate_game_detection(connection, current_version)?;
+    }
+
+    debug_assert_eq!(SCHEMA_VERSION, 9);
+    Ok(())
+}
+
+fn migrate_game_detection(
+    connection: &Connection,
+    current_version: i64,
+) -> Result<(), rusqlite::Error> {
+    if current_version < 7 {
+        let transaction = connection.unchecked_transaction()?;
+        transaction.execute_batch(
+            "CREATE TABLE detected_games (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                project_id TEXT NOT NULL,
+                display_name TEXT NOT NULL,
+                store TEXT NOT NULL CHECK (
+                    store IN ('steam', 'epic', 'gog', 'manual')
+                ),
+                store_game_id TEXT NOT NULL,
+                last_seen_at INTEGER NOT NULL,
+                UNIQUE(project_id, store, store_game_id)
+            );
+            PRAGMA user_version = 7;",
+        )?;
+        transaction.commit()?;
+    }
+    if current_version < 8 {
+        let transaction = connection.unchecked_transaction()?;
+        transaction.execute_batch(
+            "CREATE TABLE game_installations (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                detected_game_id INTEGER NOT NULL REFERENCES detected_games(id)
+                    ON DELETE CASCADE,
+                install_path TEXT NOT NULL,
+                payload TEXT NOT NULL CHECK (json_valid(payload)),
+                verified_at INTEGER NOT NULL,
+                UNIQUE(detected_game_id, install_path)
+            );
+            CREATE INDEX game_installations_detected_idx
+                ON game_installations(detected_game_id);
+            PRAGMA user_version = 8;",
+        )?;
+        transaction.commit()?;
+    }
+    if current_version < 9 {
+        let transaction = connection.unchecked_transaction()?;
+        transaction.execute_batch(
+            "CREATE TABLE manual_game_paths (
+                project_id TEXT PRIMARY KEY,
+                install_path TEXT NOT NULL,
+                signature_id TEXT NOT NULL,
+                verified_at INTEGER NOT NULL
+            );
+            PRAGMA user_version = 9;",
+        )?;
+        transaction.commit()?;
+    }
     Ok(())
 }
 
@@ -899,8 +1079,10 @@ fn migrate_notification_metadata(connection: &Connection) -> Result<(), rusqlite
 #[cfg(test)]
 mod tests {
     use std::fs;
+    use std::path::PathBuf;
 
     use odium_core::OperationKind;
+    use odium_game_detection::{DetectedGame, GameStore, LaunchTarget};
 
     use super::{
         CacheEntry, CloseBehavior, LocalStore, NewNotification, NotificationKind,
@@ -1171,6 +1353,67 @@ mod tests {
                 .load_preferences()
                 .expect("load clean defaults"),
             Preferences::default()
+        );
+    }
+
+    #[test]
+    fn detected_game_snapshot_survives_reopening_the_database() {
+        let directory = tempfile::tempdir().expect("temporary directory");
+        let database_path = directory.path().join("odium.db");
+        let expected = DetectedGame {
+            project_id: "miside".to_owned(),
+            display_name: "MiSide".to_owned(),
+            store: GameStore::Steam,
+            store_game_id: "2527500".to_owned(),
+            install_path: PathBuf::from(r"C:\Games\MiSide"),
+            executable_path: PathBuf::from(r"C:\Games\MiSide\MiSideFull.exe"),
+            launch_target: LaunchTarget::Uri("steam://rungameid/2527500".to_owned()),
+            build_id: Some("16021524".to_owned()),
+            signature_id: "miside-unity-layout-v1".to_owned(),
+        };
+
+        {
+            let store = LocalStore::open(&database_path).expect("open database");
+            store
+                .replace_detected_games(std::slice::from_ref(&expected))
+                .expect("persist detection snapshot");
+        }
+
+        let reopened = LocalStore::open(&database_path).expect("reopen database");
+        assert_eq!(
+            reopened
+                .list_detected_games()
+                .expect("load detection snapshot"),
+            vec![expected]
+        );
+    }
+
+    #[test]
+    fn automatic_scan_replacement_preserves_verified_manual_game() {
+        let directory = tempfile::tempdir().expect("temporary directory");
+        let store = LocalStore::open(&directory.path().join("odium.db")).expect("open database");
+        let manual = DetectedGame {
+            project_id: "miside".to_owned(),
+            display_name: "MiSide".to_owned(),
+            store: GameStore::Manual,
+            store_game_id: "manual:miside".to_owned(),
+            install_path: PathBuf::from(r"D:\Games\MiSide"),
+            executable_path: PathBuf::from(r"D:\Games\MiSide\MiSideFull.exe"),
+            launch_target: LaunchTarget::Executable(PathBuf::from(
+                r"D:\Games\MiSide\MiSideFull.exe",
+            )),
+            build_id: None,
+            signature_id: "miside-unity-layout-v1".to_owned(),
+        };
+
+        store.save_manual_game(&manual).expect("save manual game");
+        store
+            .replace_detected_games(&[])
+            .expect("replace automatic scan");
+
+        assert_eq!(
+            store.list_detected_games().expect("list detected games"),
+            vec![manual]
         );
     }
 }

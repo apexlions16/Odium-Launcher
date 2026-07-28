@@ -4,6 +4,7 @@ members = [
   "apps/launcher/src-tauri",
   "crates/odium-core",
   "crates/odium-data",
+  "crates/odium-game-detection",
   "crates/odium-logging",
   "crates/odium-manifest",
   "crates/odium-security"

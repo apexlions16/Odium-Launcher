@@ -8,7 +8,7 @@ dönüştürür. Faz numaraları `ROADMAP.md` ile aynıdır.
 | Kimlik | Gereksinim | Faz | Faz 1 durumu |
 | --- | --- | --- | --- |
 | F-01 | Ana sayfa, kütüphane, keşfet, indirme, haber, topluluk, destek ve ayarlar akışları | 1 | Tamamlandı |
-| F-02 | Steam, Epic ve GOG oyun algılama | 3 | Arayüz örneği |
+| F-02 | Steam, Epic ve GOG oyun algılama | 3 | Tamamlandı |
 | F-03 | Şemalı ve imzalı proje manifesti | 4 | Şema ve Rust ayrıştırıcı hazır |
 | F-04 | Devam edebilir indirme kuyruğu | 5 | Arayüz örneği |
 | F-05 | Staging, yedek, atomik kurulum ve rollback | 6 | Bilinçli olarak kapalı |

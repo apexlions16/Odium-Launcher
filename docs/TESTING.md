@@ -20,6 +20,10 @@ Faz 2 masaüstü smoke testi ayrıca ikinci uygulama sürecinin tek örnek eklen
 tarafından kapatıldığını, birincil sürecin zarif kapandığını ve gerçek uygulama
 veri alanında SQLite ile JSONL log dosyalarının oluştuğunu doğrular.
 
+Faz 3 fixture testleri Steam ikincil kütüphane VDF'sini, Steam appmanifest'ini,
+Epic `.item` manifestini, GOG registry modelini, SHA-256 destekli çoklu dosya
+imzasını ve SQLite snapshot/manuel yol ayrımını public API üzerinden doğrular.
+
 ## Duyarlı görünüm matrisi
 
 | Görünüm | Beklenti | 28 Temmuz 2026 sonucu |
@@ -53,6 +57,12 @@ Görsel kanıtlar aynı klasörde `odium-home-1024.png`,
     pencere görünür alanda merkezlenmelidir.
 12. Ayrı bir test profilinde bozuk SQLite dosyasının `.corrupt-*` adıyla
     karantinaya alındığını ve uygulamanın temiz depoyla açıldığını doğrulayın.
+13. Kütüphane ekranında taramayı çalıştırın; kurulu MiSide Steam kopyası App ID,
+    executable ve temel Unity dosyaları eşleştiğinde görünmelidir.
+14. “Klasörden Bul” ile yanlış bir klasör seçin; `ODIUM-GAME-005` hatası
+    gösterilmeli ve yol kaydedilmemelidir.
+15. Doğru MiSide klasörünü manuel seçin, uygulamayı yeniden açın ve doğrulanmış
+    kurulumun korunduğunu kontrol edin.
 
 Gerçek indirme/kurulum, bozuk ağ ve rollback senaryoları ilgili motorların
 geldiği Faz 5–7 test planlarına eklenir.

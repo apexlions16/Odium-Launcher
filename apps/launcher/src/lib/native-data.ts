@@ -42,10 +42,53 @@ const notificationSchema = z
   })
   .strict();
 
+const launchTargetSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("uri"), value: z.string().min(1) }).strict(),
+  z.object({ kind: z.literal("executable"), value: z.string().min(1) }).strict(),
+]);
+
+const detectedGameSchema = z
+  .object({
+    projectId: z.string().regex(/^[a-z0-9-]+$/),
+    displayName: z.string().min(1),
+    store: z.enum(["steam", "epic", "gog", "manual"]),
+    storeGameId: z.string().min(1),
+    installPath: z.string().min(1),
+    executablePath: z.string().min(1),
+    launchTarget: launchTargetSchema,
+    buildId: z.string().min(1).nullable(),
+    signatureId: z.string().min(1),
+  })
+  .strict();
+
+const detectionIssueSchema = z
+  .object({
+    store: z.enum(["steam", "epic", "gog", "manual"]),
+    supportCode: z.string().startsWith("ODIUM-GAME-"),
+  })
+  .strict();
+
+const scanReportSchema = z
+  .object({
+    installations: z.array(detectedGameSchema),
+    issues: z.array(detectionIssueSchema),
+  })
+  .strict();
+
+const detectableGameSchema = z
+  .object({
+    projectId: z.string().regex(/^[a-z0-9-]+$/),
+    displayName: z.string().min(1),
+  })
+  .strict();
+
 export type CloseBehavior = Preferences["closeBehavior"];
 export type Preferences = z.infer<typeof preferencesSchema>;
 export type NotificationKind = AppNotification["kind"];
 export type AppNotification = z.infer<typeof notificationSchema>;
+export type DetectedGame = z.infer<typeof detectedGameSchema>;
+export type GameScanReport = z.infer<typeof scanReportSchema>;
+export type DetectableGame = z.infer<typeof detectableGameSchema>;
 
 export const defaultPreferences: Preferences = {
   sidebarCollapsed: false,
@@ -68,6 +111,10 @@ export function parsePreferencesPayload(value: unknown): Preferences {
 
 export function selectPreferences(value: unknown): Preferences {
   return preferencesObject.parse(value);
+}
+
+export function parseDetectedGames(value: unknown): DetectedGame[] {
+  return z.array(detectedGameSchema).parse(value);
 }
 
 export async function getPreferences(): Promise<Preferences> {
@@ -109,4 +156,38 @@ export async function archiveNotification(
     return;
   }
   await invoke("archive_notification", { notificationId });
+}
+
+export async function getDetectableGames(): Promise<DetectableGame[]> {
+  if (!isTauri()) {
+    return [{ projectId: "miside", displayName: "MiSide" }];
+  }
+  return z
+    .array(detectableGameSchema)
+    .parse(await invoke<unknown>("get_detectable_games"));
+}
+
+export async function getDetectedGames(): Promise<DetectedGame[]> {
+  if (!isTauri()) {
+    return [];
+  }
+  return parseDetectedGames(await invoke<unknown>("get_detected_games"));
+}
+
+export async function scanGames(): Promise<GameScanReport> {
+  if (!isTauri()) {
+    return { installations: [], issues: [] };
+  }
+  return scanReportSchema.parse(await invoke<unknown>("scan_games"));
+}
+
+export async function addManualGame(
+  projectId: string,
+): Promise<DetectedGame | null> {
+  if (!isTauri()) {
+    return null;
+  }
+  return detectedGameSchema
+    .nullable()
+    .parse(await invoke<unknown>("add_manual_game", { projectId }));
 }

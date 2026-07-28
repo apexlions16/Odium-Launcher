@@ -106,7 +106,15 @@
     ,
     "filtersAria": "Kütüphane filtreleri",
     "viewAria": "Görünüm seçimi",
-    "scanning": "Taranıyor..."
+    "scanning": "Taranıyor...",
+    "detectedCount": "{{count}} doğrulanmış oyun kurulumu",
+    "verifiedInstallation": "Oyun doğrulandı",
+    "manualFolder": "Klasörden Bul",
+    "manualTitle": "Oyunu klasörden doğrula",
+    "manualDescription": "Oyunu seçtikten sonra kurulum klasörünü göster. Launcher executable, temel dosyalar ve desteklenen çoklu dosya imzasını doğrulayacak.",
+    "scanError": "Oyun taraması tamamlanamadı. Destek kodu: {{code}}",
+    "scanIssues": "Tarama tamamlandı; {{count}} mağaza kaydı güvenli biçimde atlandı.",
+    "manualError": "Seçilen klasör bu oyunun doğrulanmış kurulumu değil. Destek kodu: {{code}}"
   },
   "explore": {
     "title": "Projeleri Keşfet",

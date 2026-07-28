@@ -106,7 +106,15 @@
     ,
     "filtersAria": "Library filters",
     "viewAria": "View selection",
-    "scanning": "Scanning..."
+    "scanning": "Scanning...",
+    "detectedCount": "{{count}} verified game installation",
+    "verifiedInstallation": "Game verified",
+    "manualFolder": "Find in Folder",
+    "manualTitle": "Verify a game folder",
+    "manualDescription": "Choose the game, then select its installation folder. The launcher will verify the executable, base files and a supported multi-file signature.",
+    "scanError": "The game scan could not finish. Support code: {{code}}",
+    "scanIssues": "The scan finished; {{count}} store record was skipped safely.",
+    "manualError": "The selected folder is not a verified installation of this game. Support code: {{code}}"
   },
   "explore": {
     "title": "Explore Projects",

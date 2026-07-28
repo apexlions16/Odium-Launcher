@@ -17,3 +17,7 @@
 - Rust IPC'ye bağlı bildirim merkezi ve ayar kalıcılığı
 - Bozuk SQLite karantinası, atomik işlem uzlaştırması ve bildirim
   tekilleştirme/arşivleme
+- Faz 3 `GameStoreProvider` mimarisi; Steam, Epic Games ve GOG discovery
+- Çoklu dosya imzalı manuel oyun klasörü doğrulaması ve native klasör seçici
+- Algılanan oyunlar, kurulumlar ve manuel yollar için SQLite migration 7–9
+- Gerçek Rust IPC verisiyle çalışan Kütüphane tarama ve hata durumları

@@ -29,6 +29,7 @@ pub fn run() -> Result<(), tauri::Error> {
             lifecycle::show_main_window(app);
         }))
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_dialog::init())
         .setup(lifecycle::setup)
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
@@ -42,6 +43,10 @@ pub fn run() -> Result<(), tauri::Error> {
             commands::get_unread_notifications,
             commands::mark_notification_read,
             commands::archive_notification,
+            commands::get_detectable_games,
+            commands::get_detected_games,
+            commands::scan_games,
+            commands::add_manual_game,
             open_trusted_external_url,
         ])
         .run(tauri::generate_context!())

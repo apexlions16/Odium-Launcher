@@ -1,0 +1,13 @@
+node_modules/
+dist/
+target/
+.turbo/
+.vite/
+coverage/
+*.log
+*.local
+.env
+.env.*
+!.env.example
+apps/launcher/src-tauri/gen/
+

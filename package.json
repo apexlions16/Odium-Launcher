@@ -1,0 +1,26 @@
+{
+  "name": "odium-launcher",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Odium Studio için güvenli Türkçe dublaj ve yerelleştirme launcher'ı",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace @odium/launcher",
+    "tauri": "npm run tauri --workspace @odium/launcher --",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "build": "npm run build --workspace @odium/launcher",
+    "check:rust": "cargo check --workspace",
+    "format:rust": "cargo fmt --all -- --check",
+    "lint:rust": "cargo clippy --workspace --all-targets -- -D warnings"
+  },
+  "engines": {
+    "node": ">=22.0.0",
+    "npm": ">=10.0.0"
+  }
+}
+

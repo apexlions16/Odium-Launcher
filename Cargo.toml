@@ -1,0 +1,22 @@
+[workspace]
+resolver = "2"
+members = [
+  "apps/launcher/src-tauri",
+  "crates/odium-core",
+  "crates/odium-manifest",
+  "crates/odium-security"
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "Proprietary"
+rust-version = "1.88"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+all = "warn"
+pedantic = "warn"
+

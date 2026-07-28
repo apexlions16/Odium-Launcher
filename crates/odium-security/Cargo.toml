@@ -1,0 +1,13 @@
+[package]
+name = "odium-security"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+url = "2.5"
+
+[lints]
+workspace = true
+

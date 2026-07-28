@@ -1,0 +1,289 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://odiumtr.com/schemas/project-manifest.schema.json",
+  "title": "Odium Project Manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "projectId",
+    "slug",
+    "title",
+    "localizationType",
+    "projectStatus",
+    "modVersion",
+    "releaseChannel",
+    "publishedAt",
+    "minimumLauncherVersion",
+    "supportedStores",
+    "supportedGameBuilds",
+    "packages",
+    "credits",
+    "knownIssues",
+    "screenshots",
+    "links",
+    "signature"
+  ],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "projectId": { "$ref": "#/$defs/id" },
+    "slug": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+    "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+    "summary": { "type": "string", "maxLength": 600 },
+    "localizationType": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "enum": ["dubbing", "subtitles", "interface", "full-localization"]
+      }
+    },
+    "projectStatus": {
+      "enum": ["planned", "in-development", "released", "paused", "retired"]
+    },
+    "modVersion": { "$ref": "#/$defs/semver" },
+    "releaseChannel": { "enum": ["stable", "beta"] },
+    "publishedAt": { "type": "string", "format": "date-time" },
+    "minimumLauncherVersion": { "$ref": "#/$defs/semver" },
+    "supportedStores": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/store" }
+    },
+    "supportedGameBuilds": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/gameBuild" }
+    },
+    "packages": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/package" }
+    },
+    "credits": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/credit" }
+    },
+    "knownIssues": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1, "maxLength": 500 }
+    },
+    "screenshots": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/httpsUrl" }
+    },
+    "links": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "website": { "$ref": "#/$defs/httpsUrl" },
+        "support": { "$ref": "#/$defs/httpsUrl" },
+        "trailer": { "$ref": "#/$defs/httpsUrl" }
+      }
+    },
+    "signature": { "$ref": "#/$defs/signature" }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{1,63}$"
+    },
+    "semver": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(?:-[0-9A-Za-z.-]+)?$"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "relativePath": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "pattern": "^(?![A-Za-z]:)(?![/\\\\])(?!.*(?:^|[/\\\\])\\.\\.(?:[/\\\\]|$)).+$"
+    },
+    "httpsUrl": {
+      "type": "string",
+      "format": "uri",
+      "pattern": "^https://"
+    },
+    "store": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["provider", "storeId"],
+      "properties": {
+        "provider": { "enum": ["steam", "epic", "gog"] },
+        "storeId": { "type": "string", "minLength": 1, "maxLength": 128 }
+      }
+    },
+    "fileSignature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "size", "sha256"],
+      "properties": {
+        "path": { "$ref": "#/$defs/relativePath" },
+        "size": { "type": "integer", "minimum": 0 },
+        "sha256": { "$ref": "#/$defs/sha256" }
+      }
+    },
+    "gameBuild": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["buildId", "store", "compatibility", "signatures"],
+      "properties": {
+        "buildId": { "$ref": "#/$defs/id" },
+        "store": { "enum": ["steam", "epic", "gog"] },
+        "storeBuildId": { "type": "string", "maxLength": 128 },
+        "compatibility": {
+          "enum": ["compatible", "likely-compatible", "experimental"]
+        },
+        "signatures": {
+          "type": "array",
+          "minItems": 2,
+          "items": { "$ref": "#/$defs/fileSignature" }
+        }
+      }
+    },
+    "mirror": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["provider", "url", "priority"],
+      "properties": {
+        "provider": { "enum": ["github", "hugging-face", "s3", "r2", "odium"] },
+        "url": { "$ref": "#/$defs/httpsUrl" },
+        "priority": { "type": "integer", "minimum": 0, "maximum": 100 }
+      }
+    },
+    "operation": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "source", "target", "sha256"],
+          "properties": {
+            "type": { "enum": ["copy", "replace", "binary-patch"] },
+            "source": { "$ref": "#/$defs/relativePath" },
+            "target": { "$ref": "#/$defs/relativePath" },
+            "sha256": { "$ref": "#/$defs/sha256" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "target"],
+          "properties": {
+            "type": { "enum": ["delete-created-file", "create-directory"] },
+            "target": { "$ref": "#/$defs/relativePath" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "source", "target"],
+          "properties": {
+            "type": { "const": "extract" },
+            "source": { "$ref": "#/$defs/relativePath" },
+            "target": { "$ref": "#/$defs/relativePath" },
+            "maxExtractedBytes": { "type": "integer", "minimum": 1 },
+            "maxFileCount": { "type": "integer", "minimum": 1 }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "source", "target", "format"],
+          "properties": {
+            "type": { "const": "merge-supported-format" },
+            "source": { "$ref": "#/$defs/relativePath" },
+            "target": { "$ref": "#/$defs/relativePath" },
+            "format": { "enum": ["json", "ini"] }
+          }
+        }
+      ]
+    },
+    "package": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "packageId",
+        "name",
+        "description",
+        "required",
+        "version",
+        "downloadSize",
+        "installedSize",
+        "archiveHash",
+        "contentHash",
+        "compression",
+        "mirrors",
+        "dependencies",
+        "conflicts",
+        "installPlan",
+        "uninstallPlan"
+      ],
+      "properties": {
+        "packageId": { "$ref": "#/$defs/id" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 500 },
+        "required": { "type": "boolean" },
+        "version": { "$ref": "#/$defs/semver" },
+        "downloadSize": { "type": "integer", "minimum": 0 },
+        "installedSize": { "type": "integer", "minimum": 0 },
+        "archiveHash": { "$ref": "#/$defs/sha256" },
+        "contentHash": { "$ref": "#/$defs/sha256" },
+        "compression": { "enum": ["zstd", "zip"] },
+        "mirrors": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/mirror" }
+        },
+        "dependencies": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/id" }
+        },
+        "conflicts": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/id" }
+        },
+        "installPlan": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/operation" }
+        },
+        "uninstallPlan": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/operation" }
+        }
+      }
+    },
+    "credit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["role", "name"],
+      "properties": {
+        "role": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "character": { "type": "string", "maxLength": 120 }
+      }
+    },
+    "signature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["algorithm", "keyId", "value"],
+      "properties": {
+        "algorithm": { "const": "ed25519" },
+        "keyId": { "$ref": "#/$defs/id" },
+        "value": {
+          "type": "string",
+          "contentEncoding": "base64",
+          "minLength": 80,
+          "maxLength": 100
+        }
+      }
+    }
+  }
+}
+

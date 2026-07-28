@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "projectId": "odium.miside.tr",
+  "slug": "miside-turkce-dublaj",
+  "title": "MiSide Türkçe Dublaj",
+  "summary": "Resmî Türkçe dublaj paketi için örnek manifest.",
+  "localizationType": ["dubbing"],
+  "projectStatus": "released",
+  "modVersion": "1.0.0",
+  "releaseChannel": "stable",
+  "publishedAt": "2026-07-28T12:00:00Z",
+  "minimumLauncherVersion": "1.0.0",
+  "supportedStores": [
+    { "provider": "steam", "storeId": "2527500" }
+  ],
+  "supportedGameBuilds": [
+    {
+      "buildId": "steam-build-example",
+      "store": "steam",
+      "storeBuildId": "00000000",
+      "compatibility": "compatible",
+      "signatures": [
+        {
+          "path": "MiSide.exe",
+          "size": 1,
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+        },
+        {
+          "path": "MiSide_Data/globalgamemanagers",
+          "size": 1,
+          "sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+        }
+      ]
+    }
+  ],
+  "packages": [
+    {
+      "packageId": "main-dubbing",
+      "name": "Türkçe Dublaj",
+      "description": "Örnek ses paketi.",
+      "required": true,
+      "version": "1.0.0",
+      "downloadSize": 1024,
+      "installedSize": 2048,
+      "archiveHash": "2222222222222222222222222222222222222222222222222222222222222222",
+      "contentHash": "3333333333333333333333333333333333333333333333333333333333333333",
+      "compression": "zstd",
+      "mirrors": [
+        {
+          "provider": "odium",
+          "url": "https://cdn.odiumtr.com/packages/example.zst",
+          "priority": 10
+        }
+      ],
+      "dependencies": [],
+      "conflicts": [],
+      "installPlan": [
+        {
+          "type": "replace",
+          "source": "content/sharedassets0.assets",
+          "target": "MiSide_Data/sharedassets0.assets",
+          "sha256": "4444444444444444444444444444444444444444444444444444444444444444"
+        }
+      ],
+      "uninstallPlan": [
+        {
+          "type": "delete-created-file",
+          "target": "Odium/installation.json"
+        }
+      ]
+    }
+  ],
+  "credits": [
+    { "role": "Proje Yöneticisi", "name": "Odium Studio" }
+  ],
+  "knownIssues": [],
+  "screenshots": ["https://odiumtr.com/assets/images/projects/miside.jpg"],
+  "links": {
+    "website": "https://odiumtr.com/",
+    "support": "https://discord.gg/odium",
+    "trailer": "https://www.youtube.com/watch?v=No7ZsdttACM"
+  },
+  "signature": {
+    "algorithm": "ed25519",
+    "keyId": "example-development-key",
+    "value": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+  }
+}
